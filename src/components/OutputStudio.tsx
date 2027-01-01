@@ -3,6 +3,9 @@ import type { KeyboardEvent } from 'react';
 import { downloadTextFile } from '../utils/download';
 import { buildDownloadFilename } from '../utils/filename';
 import { formatInteger } from '../utils/format';
+import { CodeViewer } from './CodeViewer';
+import type { CodeLanguage } from './CodeViewer';
+import { CheckIcon, CodeIcon, CopyIcon, DownloadIcon } from './Icons';
 
 export type OutputTab = 'ddl' | 'insert' | 'zod' | 'typescript' | 'profile';
 
@@ -20,6 +23,7 @@ interface OutputTabInfo {
   suffix: string;
   extension: string;
   mimeType: string;
+  language: CodeLanguage;
 }
 
 export const OUTPUT_TABS: readonly OutputTabInfo[] = [
@@ -29,6 +33,7 @@ export const OUTPUT_TABS: readonly OutputTabInfo[] = [
     suffix: 'ddl',
     extension: 'sql',
     mimeType: 'text/plain',
+    language: 'sql',
   },
   {
     id: 'insert',
@@ -36,6 +41,7 @@ export const OUTPUT_TABS: readonly OutputTabInfo[] = [
     suffix: 'insert',
     extension: 'sql',
     mimeType: 'text/plain',
+    language: 'sql',
   },
   {
     id: 'zod',
@@ -43,6 +49,7 @@ export const OUTPUT_TABS: readonly OutputTabInfo[] = [
     suffix: 'zod',
     extension: 'ts',
     mimeType: 'text/plain',
+    language: 'typescript',
   },
   {
     id: 'typescript',
@@ -50,6 +57,7 @@ export const OUTPUT_TABS: readonly OutputTabInfo[] = [
     suffix: 'types',
     extension: 'ts',
     mimeType: 'text/plain',
+    language: 'typescript',
   },
   {
     id: 'profile',
@@ -57,6 +65,7 @@ export const OUTPUT_TABS: readonly OutputTabInfo[] = [
     suffix: 'profile',
     extension: 'json',
     mimeType: 'application/json',
+    language: 'json',
   },
 ];
 
@@ -71,7 +80,7 @@ interface OutputStudioProps {
 }
 
 const inputClass =
-  'w-full border border-rule-strong bg-panel px-2.5 py-2 text-sm text-ink placeholder:text-muted';
+  'w-full rounded-md border border-rule bg-panel px-2.5 py-1.5 text-xs text-ink placeholder:text-muted transition-colors hover:border-rule-strong focus:border-accent';
 const checkboxLabelClass =
   'flex items-center gap-2 text-xs font-medium leading-5 text-ink';
 
@@ -85,11 +94,21 @@ export function OutputStudio({
   downloadBaseName,
 }: OutputStudioProps) {
   const [feedback, setFeedback] = useState('');
+  const [copied, setCopied] = useState(false);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
     setFeedback('');
+    setCopied(false);
   }, [activeTab]);
+
+  useEffect(() => {
+    if (!copied) {
+      return;
+    }
+    const timeout = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [copied]);
 
   const tabInfo =
     OUTPUT_TABS.find((candidate) => candidate.id === activeTab) ?? OUTPUT_TABS[0]!;
@@ -123,12 +142,11 @@ export function OutputStudio({
       return;
     }
     try {
-      if (
-        typeof navigator.clipboard?.writeText !== 'function'
-      ) {
+      if (typeof navigator.clipboard?.writeText !== 'function') {
         throw new Error('Clipboard API is unavailable.');
       }
       await navigator.clipboard.writeText(output);
+      setCopied(true);
       setFeedback(`Copied ${tabInfo.label} output to the clipboard.`);
     } catch {
       setFeedback(
@@ -177,73 +195,94 @@ export function OutputStudio({
   return (
     <section
       aria-labelledby="output-studio-heading"
-      className="border border-rule-strong bg-panel"
+      className="overflow-hidden rounded-lg border border-rule bg-panel shadow-sm"
     >
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-rule-strong px-4 py-4 sm:px-6">
+      <div className="flex flex-wrap items-end justify-between gap-3 px-4 py-4 sm:px-5">
         <div>
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
-            03 / Output studio
-          </p>
           <h2
             id="output-studio-heading"
-            className="mt-1 text-xl font-semibold tracking-tight text-ink sm:text-2xl"
+            className="flex items-center gap-2 text-base font-semibold tracking-tight text-ink"
           >
-            Generate production-ready artifacts
+            <CodeIcon className="h-4 w-4 text-muted" />
+            Output
           </h2>
+          <p className="mt-0.5 text-xs leading-5 text-muted">
+            Updates immediately from column overrides and settings.
+          </p>
         </div>
-        <p className="max-w-lg text-xs leading-5 text-muted sm:text-right">
-          Outputs update immediately from column overrides and generator
-          settings. Copy or download when ready.
-        </p>
+        <p className="font-mono text-[11px] text-muted">{filename}</p>
       </div>
 
-      <div
-        role="tablist"
-        aria-label="Generated output formats"
-        className="flex overflow-x-auto border-b border-rule-strong bg-paper"
-      >
-        {OUTPUT_TABS.map((tab, index) => {
-          const isActive = tab.id === activeTab;
-          return (
+      <div className="mx-4 mb-4 overflow-hidden rounded-md border border-rule sm:mx-5 sm:mb-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-panel-strong/60 px-2 py-1.5">
+          <div
+            role="tablist"
+            aria-label="Generated output formats"
+            className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto"
+          >
+            {OUTPUT_TABS.map((tab, index) => {
+              const isActive = tab.id === activeTab;
+              return (
+                <button
+                  key={tab.id}
+                  ref={(node) => {
+                    tabRefs.current[index] = node;
+                  }}
+                  id={`output-tab-${tab.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-controls={`output-panel-${tab.id}`}
+                  tabIndex={isActive ? 0 : -1}
+                  onClick={() => onTabChange(tab.id)}
+                  onKeyDown={(event) => handleTabKeyDown(event, index)}
+                  className={`shrink-0 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                    isActive
+                      ? 'bg-panel text-ink shadow-sm'
+                      : 'text-muted hover:bg-panel/70 hover:text-ink'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1">
             <button
-              key={tab.id}
-              ref={(node) => {
-                tabRefs.current[index] = node;
-              }}
-              id={`output-tab-${tab.id}`}
               type="button"
-              role="tab"
-              aria-selected={isActive}
-              aria-controls={`output-panel-${tab.id}`}
-              tabIndex={isActive ? 0 : -1}
-              onClick={() => onTabChange(tab.id)}
-              onKeyDown={(event) => handleTabKeyDown(event, index)}
-              className={`shrink-0 border-r border-rule px-4 py-3 text-xs font-semibold uppercase tracking-[0.08em] transition-colors ${
-                isActive
-                  ? 'bg-ink text-paper'
-                  : 'bg-paper text-muted hover:bg-panel-strong hover:text-ink'
-              }`}
+              onClick={() => {
+                void handleCopy();
+              }}
+              disabled={!hasOutput}
+              className="inline-flex h-7 items-center gap-1.5 rounded-md border border-rule bg-panel px-2 text-xs font-medium text-ink transition-colors hover:bg-panel-strong disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {tab.label}
+              {copied ? (
+                <CheckIcon className="h-3.5 w-3.5 text-success" />
+              ) : (
+                <CopyIcon className="h-3.5 w-3.5" />
+              )}
+              {copied ? 'Copied' : 'Copy'}
             </button>
-          );
-        })}
-      </div>
+            <button
+              type="button"
+              onClick={handleDownload}
+              disabled={!hasOutput}
+              className="inline-flex h-7 items-center gap-1.5 rounded-md border border-rule bg-panel px-2 text-xs font-medium text-ink transition-colors hover:bg-panel-strong disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <DownloadIcon className="h-3.5 w-3.5" />
+              Download
+            </button>
+          </div>
+        </div>
 
-      <div
-        id={`output-panel-${activeTab}`}
-        role="tabpanel"
-        aria-labelledby={`output-tab-${activeTab}`}
-        tabIndex={0}
-        className="space-y-4 p-4 sm:p-6"
-      >
         {hasOptions ? (
-          <div className="grid gap-3 border border-rule bg-paper p-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="flex flex-wrap items-end gap-x-4 gap-y-2 border-b border-rule bg-panel px-3 py-2.5">
             {showSchemaName ? (
-              <div>
+              <div className="w-32">
                 <label
                   htmlFor="schema-name-input"
-                  className="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-muted"
+                  className="mb-1 block text-[11px] font-medium text-muted"
                 >
                   Schema name
                 </label>
@@ -260,21 +299,19 @@ export function OutputStudio({
                   maxLength={80}
                   spellCheck={false}
                   placeholder="public"
-                  className={inputClass}
+                  title="Defaults to public when blank"
+                  className={`${inputClass} font-mono`}
                 />
-                <p className="mt-1 text-[11px] leading-4 text-muted">
-                  Normalized and quoted; defaults to public when blank.
-                </p>
               </div>
             ) : null}
 
             {showBatchSize ? (
-              <div>
+              <div className="w-28">
                 <label
                   htmlFor="batch-size-input"
-                  className="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-muted"
+                  className="mb-1 block text-[11px] font-medium text-muted"
                 >
-                  INSERT batch size
+                  Batch size
                 </label>
                 <input
                   id="batch-size-input"
@@ -295,14 +332,11 @@ export function OutputStudio({
                   }}
                   className={`${inputClass} tabular-nums`}
                 />
-                <p className="mt-1 text-[11px] leading-4 text-muted">
-                  Rows per INSERT statement (1–1000).
-                </p>
               </div>
             ) : null}
 
             {showEmitEnums ? (
-              <label className={`${checkboxLabelClass} self-start pt-5`}>
+              <label className={`${checkboxLabelClass} pb-1.5`}>
                 <input
                   type="checkbox"
                   checked={settings.emitEnums}
@@ -312,14 +346,14 @@ export function OutputStudio({
                       emitEnums: event.target.checked,
                     })
                   }
-                  className="h-4 w-4"
+                  className="h-3.5 w-3.5"
                 />
-                Emit enum types
+                Emit enums
               </label>
             ) : null}
 
             {showComments ? (
-              <label className={`${checkboxLabelClass} self-start pt-5`}>
+              <label className={`${checkboxLabelClass} pb-1.5`}>
                 <input
                   type="checkbox"
                   checked={settings.includeComments}
@@ -329,14 +363,14 @@ export function OutputStudio({
                       includeComments: event.target.checked,
                     })
                   }
-                  className="h-4 w-4"
+                  className="h-3.5 w-3.5"
                 />
-                Include comments
+                Comments
               </label>
             ) : null}
 
             {showRls ? (
-              <label className={`${checkboxLabelClass} self-start pt-5`}>
+              <label className={`${checkboxLabelClass} pb-1.5`}>
                 <input
                   type="checkbox"
                   checked={settings.includeRlsStarter}
@@ -346,67 +380,49 @@ export function OutputStudio({
                       includeRlsStarter: event.target.checked,
                     })
                   }
-                  className="h-4 w-4"
+                  className="h-3.5 w-3.5"
                 />
-                RLS starter (commented)
+                RLS starter
               </label>
             ) : null}
           </div>
         ) : (
-          <p className="border border-rule bg-paper px-4 py-3 text-xs leading-5 text-muted">
+          <p className="border-b border-rule bg-panel px-3 py-2.5 text-xs leading-5 text-muted">
             Profile JSON captures locale, column types, constraints, diagnostics,
-            and anomalies without generator-specific options.
+            and anomalies.
           </p>
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              void handleCopy();
-            }}
-            disabled={!hasOutput}
-            className="border border-rule-strong bg-ink px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-paper transition-colors hover:bg-accent hover:text-accent-ink disabled:cursor-not-allowed disabled:border-rule disabled:bg-panel-strong disabled:text-muted"
-          >
-            Copy output
-          </button>
-          <button
-            type="button"
-            onClick={handleDownload}
-            disabled={!hasOutput}
-            className="border border-rule-strong bg-paper px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-panel-strong disabled:cursor-not-allowed disabled:border-rule disabled:text-muted"
-          >
-            Download
-          </button>
-          <span className="font-mono text-[11px] text-muted">
-            {filename}
-          </span>
-          <span className="ml-auto font-mono text-[11px] tabular-nums text-muted">
-            {formatInteger(lineCount)} lines ·{' '}
-            {formatInteger(output.length)} chars
-          </span>
+        <div
+          id={`output-panel-${activeTab}`}
+          role="tabpanel"
+          aria-labelledby={`output-tab-${activeTab}`}
+        >
+          {outputError !== null ? (
+            <div
+              role="alert"
+              className="bg-danger-bg px-4 py-3 text-xs leading-5 text-danger"
+            >
+              {outputError}
+            </div>
+          ) : (
+            <CodeViewer
+              code={output}
+              language={tabInfo.language}
+              label={`${tabInfo.label} generated output`}
+            />
+          )}
         </div>
 
-        <p role="status" aria-live="polite" className="min-h-5 text-xs text-muted">
-          {feedback}
-        </p>
-
-        {outputError !== null ? (
-          <div
-            role="alert"
-            className="border border-rule-strong bg-danger-bg px-3 py-2 text-xs leading-5 text-danger"
-          >
-            {outputError}
-          </div>
-        ) : (
-          <pre
-            tabIndex={0}
-            aria-label={`${tabInfo.label} generated output`}
-            className="max-h-[32rem] overflow-auto border border-rule-strong bg-paper p-4 font-mono text-xs leading-5 text-ink"
-          >
-            {output}
-          </pre>
-        )}
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-rule bg-panel px-3 py-1.5 text-[11px] text-muted">
+          <span role="status" aria-live="polite" className="min-w-0 truncate">
+            {feedback}
+          </span>
+          <span className="ml-auto font-mono tabular-nums">
+            {formatInteger(lineCount)} lines · {formatInteger(output.length)}{' '}
+            chars
+          </span>
+        </div>
       </div>
     </section>
   );
