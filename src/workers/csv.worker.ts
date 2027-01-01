@@ -4,7 +4,6 @@ import type { ParseOptions, ProfileOptions } from '../core/types';
 import {
   createProgressMessage,
   createWorkerErrorResponse,
-  formatWorkerError,
   getSourceByteLength,
   validateWorkerRequest,
 } from './protocol';
