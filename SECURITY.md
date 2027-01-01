@@ -32,7 +32,7 @@ default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; f
 - `img-src 'self' data:` permits bundled images and safe inline data icons without remote tracking pixels.
 - `object-src 'none'`, `base-uri 'self'`, `form-action 'none'`, and `frame-ancestors 'none'` close common injection and framing vectors.
 
-Additional hardening headers include `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, a restrictive `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`, and `Cross-Origin-Resource-Policy: same-origin`.
+Additional hardening headers include `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, a restrictive `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`, and `Cross-Origin-Resource-Policy: same-origin`. The in-app Privacy Dialog renders the same exact CSP value so users can inspect the effective policy.
 
 ## Threat model
 
@@ -64,7 +64,7 @@ CSV headers become dynamic object keys. The core engine uses `Map` or `Object.cr
 
 ### Large-file memory guardrails
 
-Parsing happens in a Web Worker so the main thread stays responsive. The application should warn before loading very large files (for example above 25 MB), cap preview rows and retained anomaly samples, support cancellation, and avoid keeping duplicate full copies of the input text. Browser memory limits are still finite; users should split extremely large datasets or use a dedicated data tool when appropriate.
+Parsing happens in a dedicated same-origin Web Worker so the main thread stays responsive. Sources larger than 25 MB trigger an in-UI warning, and the data preview is capped at the first 50 rows while generated outputs still cover every row. Retained anomaly samples are capped, cancellation terminates the worker immediately, and workers are released on completion, cancellation, replacement runs, or unmount. Browser memory limits are still finite; users should split extremely large datasets or use a dedicated data tool when appropriate.
 
 ### Supply chain and dependencies
 
