@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { MouseEvent } from 'react';
+import { ShieldIcon, XIcon } from './Icons';
 
 interface PrivacyDialogProps {
   open: boolean;
@@ -37,54 +38,54 @@ export function PrivacyDialog({ open, onClose }: PrivacyDialogProps) {
       onClick={handleBackdropClick}
       aria-labelledby="privacy-dialog-title"
       aria-describedby="privacy-dialog-summary"
-      className="privacy-dialog m-auto max-h-[88dvh] w-[min(92vw,46rem)] max-w-2xl overflow-y-auto border border-rule-strong bg-panel p-0 text-ink shadow-2xl"
+      className="privacy-dialog m-auto max-h-[88dvh] w-[min(92vw,42rem)] max-w-2xl overflow-y-auto rounded-xl border border-rule bg-panel p-0 text-ink shadow-xl"
     >
-      <div className="flex items-start justify-between gap-4 border-b border-rule-strong px-5 py-4 sm:px-7">
-        <div>
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
-            Privacy statement
-          </p>
-          <h2
-            id="privacy-dialog-title"
-            className="mt-1 text-xl font-semibold tracking-tight text-ink sm:text-2xl"
-          >
-            Private by architecture
-          </h2>
+      <div className="flex items-center justify-between gap-4 border-b border-rule px-5 py-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
+            <ShieldIcon className="h-4 w-4" />
+          </span>
+          <div className="min-w-0">
+            <h2
+              id="privacy-dialog-title"
+              className="text-base font-semibold tracking-tight text-ink"
+            >
+              Privacy and local processing
+            </h2>
+            <p className="text-xs text-muted">How csv2schema handles your data</p>
+          </div>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="shrink-0 border border-rule-strong bg-paper px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-panel-strong"
+          aria-label="Close privacy dialog"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-panel-strong hover:text-ink"
         >
-          Close
+          <XIcon className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="space-y-6 px-5 py-5 text-sm leading-6 text-ink sm:px-7 sm:py-6">
-        <p id="privacy-dialog-summary" className="text-base leading-7">
-          100% client-side. CSV files and pasted text are decoded, parsed,
-          profiled, and converted into schemas inside this browser tab only.
+      <div className="space-y-5 px-5 py-5 text-sm leading-6 text-ink sm:px-6 sm:py-6">
+        <p id="privacy-dialog-summary" className="leading-6 text-muted">
+          csv2schema processes CSV files and pasted text in your browser. CSV
+          content is not uploaded to or stored by the application.
         </p>
 
         <section aria-labelledby="privacy-architecture-heading">
           <h3
             id="privacy-architecture-heading"
-            className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-muted"
+            className="text-sm font-semibold text-ink"
           >
-            Local-only pipeline
+            Local processing pipeline
           </h3>
-          <ul className="mt-2 list-disc space-y-1.5 pl-5">
-            <li>No upload endpoints, cloud processing, or server-side storage.</li>
+          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-6 text-muted">
+            <li>Parsing and profiling run in a dedicated same-origin Web Worker.</li>
             <li>
-              Parsing and profiling run in a dedicated module Web Worker served
-              from the same origin.
+              There is no backend, upload endpoint, server-side storage,
+              analytics, telemetry, cookie, external font, or CDN asset.
             </li>
             <li>
-              No external CDNs, hosted fonts, analytics, telemetry, cookies, or
-              third-party runtime requests.
-            </li>
-            <li>
-              Clipboard copy and downloads happen only when you press those
+              Clipboard copy and downloads happen only when you use those
               buttons.
             </li>
           </ul>
@@ -93,33 +94,33 @@ export function PrivacyDialog({ open, onClose }: PrivacyDialogProps) {
         <section aria-labelledby="privacy-lgpd-heading">
           <h3
             id="privacy-lgpd-heading"
-            className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-muted"
+            className="text-sm font-semibold text-ink"
           >
             LGPD and GDPR transparency
           </h3>
-          <p className="mt-2">
-            Because CSV content never leaves your device, csv2schema does not
-            receive, transfer, sell, or share personal data. You remain in
-            control of any personal or sensitive information contained in your
-            files. There is no cross-border transfer and no server-side
-            retention period to manage. Your browser still applies its own
-            security controls, so use a trusted device and browser profile.
+          <p className="mt-2 text-sm leading-6 text-muted">
+            Because CSV content stays on your device, csv2schema does not
+            receive, transfer, sell, or share personal data. You remain
+            responsible for any personal or sensitive information in the files
+            you inspect. There is no cross-border transfer and no server-side
+            retention period to manage. Your browser and device security
+            settings still apply.
           </p>
         </section>
 
         <section aria-labelledby="privacy-memory-heading">
           <h3
             id="privacy-memory-heading"
-            className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-muted"
+            className="text-sm font-semibold text-ink"
           >
             Memory-only lifecycle
           </h3>
-          <p className="mt-2">
-            CSV bytes, parsed rows, profiles, and generated outputs live only in
-            JavaScript memory. Uploaded or pasted CSV data is never stored in
-            localStorage, sessionStorage, IndexedDB, or cookies. Use Clear
-            workspace to release data immediately, or close or reload the tab to
-            discard everything. Cancelling or completing an inspection
+          <p className="mt-2 text-sm leading-6 text-muted">
+            CSV bytes, parsed rows, profiles, and generated outputs are held in
+            JavaScript memory. Uploaded or pasted CSV data is not saved to
+            localStorage, sessionStorage, IndexedDB, or cookies. Clear workspace
+            releases the in-memory data immediately, and closing or reloading
+            the tab discards it. Completing or cancelling an inspection
             terminates and releases the worker.
           </p>
         </section>
@@ -127,14 +128,14 @@ export function PrivacyDialog({ open, onClose }: PrivacyDialogProps) {
         <section aria-labelledby="privacy-csp-heading">
           <h3
             id="privacy-csp-heading"
-            className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-muted"
+            className="text-sm font-semibold text-ink"
           >
             Content Security Policy
           </h3>
-          <p className="mt-2">
+          <p className="mt-2 text-sm leading-6 text-muted">
             Production responses are served with a strict same-origin policy:
           </p>
-          <pre className="mt-2 overflow-x-auto border border-rule bg-paper p-3 font-mono text-xs leading-5 whitespace-pre-wrap break-words">
+          <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-words rounded-md border border-rule bg-panel-strong p-3 font-mono text-xs leading-5 text-ink">
             {CSP_VALUE}
           </pre>
           <p className="mt-2 text-xs leading-5 text-muted">
