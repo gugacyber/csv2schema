@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ColumnProfile, ParsedRow } from '../core/types';
 import { formatInteger } from '../utils/format';
+import { ChevronDownIcon, FlagIcon } from './Icons';
 
 interface DataPreviewProps {
   rows: readonly ParsedRow[];
@@ -41,21 +42,18 @@ export function DataPreview({
   return (
     <section
       aria-labelledby="data-preview-heading"
-      className="border border-rule-strong bg-panel"
+      className="overflow-hidden rounded-lg border border-rule bg-panel shadow-sm"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
         <div>
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
-            Data preview drawer
-          </p>
           <h2
             id="data-preview-heading"
-            className="mt-1 text-lg font-semibold tracking-tight text-ink sm:text-xl"
+            className="text-base font-semibold tracking-tight text-ink"
           >
-            Raw rows and anomaly flags
+            Preview
           </h2>
-          <p className="mt-1 text-xs leading-5 text-muted">
-            Previewing{' '}
+          <p className="mt-0.5 text-xs leading-5 text-muted">
+            Showing{' '}
             <span className="font-mono tabular-nums">
               {formatInteger(previewRows.length)}
             </span>{' '}
@@ -65,7 +63,7 @@ export function DataPreview({
             </span>{' '}
             rows.{' '}
             {flaggedCellsInPreview > 0
-              ? `${formatInteger(flaggedCellsInPreview)} flagged cell${flaggedCellsInPreview === 1 ? '' : 's'} highlighted in this preview.`
+              ? `${formatInteger(flaggedCellsInPreview)} flagged cell${flaggedCellsInPreview === 1 ? '' : 's'} highlighted.`
               : 'No flagged cells in this preview.'}
           </p>
         </div>
@@ -74,23 +72,28 @@ export function DataPreview({
           onClick={() => setIsOpen((previous) => !previous)}
           aria-expanded={isOpen}
           aria-controls="data-preview-panel"
-          className="border border-rule-strong bg-paper px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-panel-strong"
+          className="inline-flex items-center gap-1.5 rounded-md border border-rule bg-panel px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-panel-strong"
         >
           {isOpen ? 'Hide preview' : 'Show preview'}
+          <ChevronDownIcon
+            className={`h-3.5 w-3.5 transition-transform ${
+              isOpen ? 'rotate-180' : ''
+            }`}
+          />
         </button>
       </div>
 
       {isOpen ? (
         <div id="data-preview-panel">
-          <div className="border-t border-rule-strong bg-paper px-4 py-2 text-xs leading-5 text-muted sm:px-6">
+          <div className="border-t border-rule bg-panel-strong px-4 py-2 text-xs leading-5 text-muted sm:px-5">
             {isCapped
-              ? `Preview capped at ${previewLimit} rows. Copy, download, and SQL outputs still include all ${formatInteger(totalRows)} rows.`
+              ? `Preview is capped at ${previewLimit} rows. Copy, download, and SQL outputs still include all ${formatInteger(totalRows)} rows.`
               : `Showing all ${formatInteger(totalRows)} data rows.`}{' '}
             Anomaly flags use the original column profiling.
           </div>
 
           {previewRows.length === 0 ? (
-            <p className="border-t border-rule px-4 py-6 text-sm text-muted sm:px-6">
+            <p className="border-t border-rule px-4 py-6 text-sm text-muted sm:px-5">
               The CSV has headers but no data rows.
             </p>
           ) : (
@@ -100,15 +103,18 @@ export function DataPreview({
                   Bounded CSV data preview with anomaly cells highlighted.
                 </caption>
                 <thead className="sticky top-0 z-10 bg-panel-strong">
-                  <tr className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
-                    <th scope="col" className="border-b border-rule px-3 py-2 font-semibold">
+                  <tr className="text-muted">
+                    <th
+                      scope="col"
+                      className="border-b border-rule px-3 py-2 font-medium"
+                    >
                       CSV row
                     </th>
                     {columns.map((column) => (
                       <th
                         key={column.index}
                         scope="col"
-                        className="border-b border-l border-rule px-3 py-2 font-semibold"
+                        className="border-b border-l border-rule px-3 py-2 font-medium"
                       >
                         {column.originalHeader.trim().length > 0
                           ? column.originalHeader
@@ -122,7 +128,7 @@ export function DataPreview({
                     <tr key={row.rowNumber} className="border-b border-rule">
                       <th
                         scope="row"
-                        className="bg-paper px-3 py-2 text-left font-mono font-normal tabular-nums text-muted"
+                        className="sticky left-0 bg-panel px-3 py-2 text-left font-mono font-normal tabular-nums text-muted"
                       >
                         {formatInteger(row.rowNumber)}
                       </th>
@@ -149,13 +155,10 @@ export function DataPreview({
                               )}
                               {isAnomaly ? (
                                 <>
-                                  <span
+                                  <FlagIcon
+                                    className="ml-1 inline h-3.5 w-3.5 align-text-bottom"
                                     aria-hidden="true"
-                                    title={anomalyReason}
-                                    className="ml-1 inline-flex h-4 w-4 items-center justify-center border border-danger align-text-top font-sans text-[10px] font-bold"
-                                  >
-                                    !
-                                  </span>
+                                  />
                                   <span className="sr-only">
                                     {' '}
                                     Flagged as anomaly: {anomalyReason}
