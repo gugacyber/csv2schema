@@ -1,14 +1,31 @@
 import { useRef, useState } from 'react';
-import type { DragEvent } from 'react';
+import type { DragEvent, KeyboardEvent } from 'react';
 import type { Delimiter, Encoding, LocaleId } from '../core/types';
 import { SAMPLE_DATASETS } from '../data/samples';
 import type { SampleDataset } from '../data/samples';
 import type { CsvWorkerStatus } from '../hooks/useCsvWorker';
+import { formatBytes, formatDuration, formatInteger } from '../utils/format';
 import type {
   WorkerErrorPayload,
   WorkerProgressMessage,
 } from '../workers/protocol';
-import { formatBytes } from '../utils/format';
+import {
+  AlertTriangleIcon,
+  ClipboardIcon,
+  DatabaseIcon,
+  FileIcon,
+  FileWarningIcon,
+  RefreshIcon,
+  TableIcon,
+  UploadIcon,
+  XIcon,
+} from './Icons';
+
+interface SourceStats {
+  rowCount: number;
+  columnCount: number;
+  elapsedMs: number;
+}
 
 interface InputDeskProps {
   tableName: string;
@@ -32,16 +49,41 @@ interface InputDeskProps {
   sourceLabel: string | null;
   sourceBytes: number | null;
   canReinspect: boolean;
-  hasWorkspace: boolean;
+  hasSource: boolean;
   largeFileWarning: boolean;
+  stats: SourceStats | null;
 }
 
-const selectClass =
-  'w-full border border-rule-strong bg-paper px-2.5 py-2 text-sm text-ink';
-const inputClass =
-  'w-full border border-rule-strong bg-paper px-2.5 py-2 text-sm text-ink placeholder:text-muted';
-const labelClass =
-  'mb-1 block font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-muted';
+const fieldLabelClass = 'mb-1 block text-xs font-medium text-ink';
+const fieldInputClass =
+  'w-full rounded-md border border-rule bg-panel px-2.5 py-2 text-sm text-ink placeholder:text-muted transition-colors hover:border-rule-strong focus:border-accent';
+const compactControlClass =
+  'h-8 rounded-md border border-rule bg-panel px-2 text-xs text-ink transition-colors hover:border-rule-strong focus:border-accent';
+const secondaryButtonClass =
+  'inline-flex h-8 items-center gap-1.5 rounded-md border border-rule bg-panel px-2.5 text-xs font-medium text-ink transition-colors hover:bg-panel-strong disabled:cursor-not-allowed disabled:opacity-50';
+const primaryButtonClass =
+  'inline-flex items-center justify-center gap-1.5 rounded-md bg-accent px-3 py-2 text-xs font-medium text-accent-ink transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50';
+
+const SAMPLE_CHIPS: Record<string, readonly string[]> = {
+  'saas-customers': ['en-US', ',', 'UUID', 'USD', 'ISO 8601'],
+  'retail-orders': ['pt-BR', ';', 'R$', 'DD/MM/YYYY', 'decimal comma'],
+  'messy-legacy': [
+    'duplicate headers',
+    'leading zeros',
+    'SQLi test',
+    'invalid date',
+  ],
+};
+
+function SampleCardIcon({ sampleId }: { sampleId: string }) {
+  if (sampleId === 'saas-customers') {
+    return <DatabaseIcon className="h-4 w-4" />;
+  }
+  if (sampleId === 'retail-orders') {
+    return <TableIcon className="h-4 w-4" />;
+  }
+  return <FileWarningIcon className="h-4 w-4" />;
+}
 
 export function InputDesk({
   tableName,
@@ -65,13 +107,15 @@ export function InputDesk({
   sourceLabel,
   sourceBytes,
   canReinspect,
-  hasWorkspace,
+  hasSource,
   largeFileWarning,
+  stats,
 }: InputDeskProps) {
   const [inputMode, setInputMode] = useState<'upload' | 'paste'>('upload');
   const [pasteText, setPasteText] = useState('');
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const isRunning = status === 'running';
 
@@ -108,65 +152,115 @@ export function InputDesk({
     }
   };
 
-  return (
-    <section
-      aria-labelledby="input-desk-heading"
-      className="border border-rule-strong bg-panel"
-    >
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-rule-strong px-4 py-4 sm:px-6">
-        <div>
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
-            01 / Input desk
-          </p>
-          <h2
-            id="input-desk-heading"
-            className="mt-1 text-xl font-semibold tracking-tight text-ink sm:text-2xl"
-          >
-            Load a CSV source
-          </h2>
-        </div>
-        <p className="max-w-md text-xs leading-5 text-muted sm:text-right">
-          Files and pasted text stay in this browser tab. Nothing is uploaded or
-          persisted.
-        </p>
-      </div>
+  const handleTabKeyDown = (
+    event: KeyboardEvent<HTMLButtonElement>,
+    currentIndex: number,
+  ): void => {
+    const modes = ['upload', 'paste'] as const;
+    let nextIndex = currentIndex;
+    if (event.key === 'ArrowRight') {
+      nextIndex = (currentIndex + 1) % modes.length;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (currentIndex - 1 + modes.length) % modes.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = modes.length - 1;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    const nextMode = modes[nextIndex];
+    if (nextMode === undefined) {
+      return;
+    }
+    setInputMode(nextMode);
+    tabRefs.current[nextIndex]?.focus();
+  };
 
-      <div className="grid gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="min-w-0 space-y-5">
-          <div>
+  const handlePasteClick = (): void => {
+    onPasteSubmit(pasteText);
+    setPasteText('');
+  };
+
+  const handleClearClick = (): void => {
+    setPasteText('');
+    setInputMode('upload');
+    setIsDragging(false);
+    onClear();
+  };
+
+  const fileInput = (
+    <input
+      ref={fileInputRef}
+      type="file"
+      accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain"
+      onChange={handleFileChange}
+      className="hidden"
+      aria-label="Choose a CSV file from your device"
+    />
+  );
+
+  if (!hasSource) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+            Import CSV
+          </h1>
+          <p className="mt-1 text-sm leading-6 text-muted">
+            Drop a file, paste CSV text, or start from a synthetic sample. Data
+            stays in this browser tab.
+          </p>
+        </div>
+
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem]">
+          <div className="overflow-hidden rounded-lg border border-rule bg-panel shadow-sm">
             <div
               role="tablist"
               aria-label="CSV input method"
-              className="flex border-b border-rule-strong"
+              className="flex items-center gap-1 border-b border-rule px-3 py-2"
             >
               <button
+                ref={(node) => {
+                  tabRefs.current[0] = node;
+                }}
+                id="upload-tab"
                 type="button"
                 role="tab"
-                id="upload-tab"
                 aria-selected={inputMode === 'upload'}
                 aria-controls="upload-panel"
+                tabIndex={inputMode === 'upload' ? 0 : -1}
                 onClick={() => setInputMode('upload')}
-                className={`-mb-px border border-b-0 px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] transition-colors ${
+                onKeyDown={(event) => handleTabKeyDown(event, 0)}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
                   inputMode === 'upload'
-                    ? 'border-rule-strong bg-paper text-ink'
-                    : 'border-transparent text-muted hover:text-ink'
+                    ? 'bg-accent-soft text-accent'
+                    : 'text-muted hover:bg-panel-strong hover:text-ink'
                 }`}
               >
+                <UploadIcon className="h-3.5 w-3.5" />
                 Upload file
               </button>
               <button
+                ref={(node) => {
+                  tabRefs.current[1] = node;
+                }}
+                id="paste-tab"
                 type="button"
                 role="tab"
-                id="paste-tab"
                 aria-selected={inputMode === 'paste'}
                 aria-controls="paste-panel"
+                tabIndex={inputMode === 'paste' ? 0 : -1}
                 onClick={() => setInputMode('paste')}
-                className={`-mb-px border border-b-0 px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] transition-colors ${
+                onKeyDown={(event) => handleTabKeyDown(event, 1)}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
                   inputMode === 'paste'
-                    ? 'border-rule-strong bg-paper text-ink'
-                    : 'border-transparent text-muted hover:text-ink'
+                    ? 'bg-accent-soft text-accent'
+                    : 'text-muted hover:bg-panel-strong hover:text-ink'
                 }`}
               >
+                <ClipboardIcon className="h-3.5 w-3.5" />
                 Paste CSV
               </button>
             </div>
@@ -176,40 +270,38 @@ export function InputDesk({
                 id="upload-panel"
                 role="tabpanel"
                 aria-labelledby="upload-tab"
-                className="pt-4"
+                className="p-4"
               >
                 <div
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onDrop={handleDrop}
-                  className={`flex flex-col items-center justify-center gap-3 border border-dashed px-4 py-8 text-center transition-colors ${
+                  className={`flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-4 py-10 text-center transition-colors ${
                     isDragging
-                      ? 'border-accent bg-panel-strong'
-                      : 'border-rule-strong bg-paper'
+                      ? 'border-accent bg-accent-soft'
+                      : 'border-rule-strong bg-panel-strong/50'
                   }`}
                 >
-                  <p className="text-sm font-medium text-ink">
-                    Drop a CSV file here
-                  </p>
-                  <p className="text-xs leading-5 text-muted">
-                    CSV, TSV, or delimited text. Encodings supported: UTF-8 and
-                    Windows-1252.
-                  </p>
+                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-panel text-muted shadow-sm">
+                    <UploadIcon className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-medium text-ink">
+                      Drop a CSV file here
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-muted">
+                      CSV, TSV, or delimited text. UTF-8 and Windows-1252 are
+                      supported.
+                    </p>
+                  </div>
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="border border-rule-strong bg-ink px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-paper transition-colors hover:bg-accent hover:text-accent-ink"
+                    className={primaryButtonClass}
                   >
+                    <UploadIcon className="h-3.5 w-3.5" />
                     Choose CSV file
                   </button>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain"
-                    onChange={handleFileChange}
-                    className="hidden"
-                    aria-label="Choose a CSV file from your device"
-                  />
                 </div>
               </div>
             ) : (
@@ -217,261 +309,418 @@ export function InputDesk({
                 id="paste-panel"
                 role="tabpanel"
                 aria-labelledby="paste-tab"
-                className="space-y-3 pt-4"
+                className="space-y-3 p-4"
               >
-                <label htmlFor="paste-csv-text" className={labelClass}>
+                <label
+                  htmlFor="paste-csv-text"
+                  className={fieldLabelClass}
+                >
                   CSV text
                 </label>
                 <textarea
                   id="paste-csv-text"
                   value={pasteText}
                   onChange={(event) => setPasteText(event.target.value)}
-                  rows={8}
+                  rows={9}
                   spellCheck={false}
                   placeholder="Paste CSV including the header row..."
-                  className="w-full resize-y border border-rule-strong bg-paper p-3 font-mono text-xs leading-5 text-ink placeholder:text-muted"
+                  className="w-full resize-y rounded-md border border-rule bg-panel p-3 font-mono text-xs leading-5 text-ink placeholder:text-muted transition-colors hover:border-rule-strong focus:border-accent"
                 />
                 <button
                   type="button"
                   disabled={pasteText.trim().length === 0}
-                  onClick={() => onPasteSubmit(pasteText)}
-                  className="border border-rule-strong bg-ink px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-paper transition-colors hover:bg-accent hover:text-accent-ink disabled:cursor-not-allowed disabled:border-rule disabled:bg-panel-strong disabled:text-muted"
+                  onClick={handlePasteClick}
+                  className={primaryButtonClass}
                 >
-                  Inspect pasted CSV
+                  <ClipboardIcon className="h-3.5 w-3.5" />
+                  Inspect CSV
                 </button>
               </div>
             )}
           </div>
 
-          {sourceLabel !== null ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 border border-rule bg-paper px-3 py-2 text-xs">
-              <span className="min-w-0 break-all text-ink">
-                <span className="font-semibold">Source:</span> {sourceLabel}
-              </span>
-              {sourceBytes !== null ? (
-                <span className="font-mono tabular-nums text-muted">
-                  {formatBytes(sourceBytes)}
-                </span>
-              ) : null}
-            </div>
-          ) : null}
-
-          {largeFileWarning ? (
-            <div
-              role="status"
-              className="border border-rule-strong bg-warn-bg px-3 py-2 text-xs leading-5 text-warn"
-            >
-              Large file warning: this source is larger than 25 MB. Processing
-              remains local, but parsing may take a while and use significant
-              memory. The data preview is capped at 50 rows while outputs cover
-              all rows.
-            </div>
-          ) : null}
-
-          <div>
-            <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
-              Synthetic samples
+          <div className="rounded-lg border border-rule bg-panel p-4 shadow-sm">
+            <h2 className="text-sm font-semibold text-ink">Import settings</h2>
+            <p className="mt-0.5 text-xs leading-5 text-muted">
+              Applied when you load a file, paste text, or pick a sample.
             </p>
-            <div className="grid gap-2 sm:grid-cols-3">
-              {SAMPLE_DATASETS.map((sample) => (
-                <button
-                  key={sample.id}
-                  type="button"
-                  onClick={() => onLoadSample(sample)}
-                  className="flex h-full flex-col gap-1 border border-rule-strong bg-paper p-3 text-left transition-colors hover:bg-panel-strong"
+
+            <div className="mt-4 space-y-3">
+              <div>
+                <label htmlFor="table-name-input" className={fieldLabelClass}>
+                  Table name
+                </label>
+                <input
+                  id="table-name-input"
+                  type="text"
+                  value={tableName}
+                  onChange={(event) => onTableNameChange(event.target.value)}
+                  maxLength={80}
+                  spellCheck={false}
+                  placeholder="csv_import"
+                  className={`${fieldInputClass} font-mono`}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="encoding-select" className={fieldLabelClass}>
+                    Encoding
+                  </label>
+                  <select
+                    id="encoding-select"
+                    value={encoding}
+                    onChange={(event) =>
+                      onEncodingChange(event.target.value as Encoding)
+                    }
+                    className={fieldInputClass}
+                  >
+                    <option value="utf-8">UTF-8</option>
+                    <option value="windows-1252">Windows-1252</option>
+                  </select>
+                </div>
+                <div>
+                  <label
+                    htmlFor="delimiter-select"
+                    className={fieldLabelClass}
+                  >
+                    Delimiter
+                  </label>
+                  <select
+                    id="delimiter-select"
+                    value={delimiter}
+                    onChange={(event) =>
+                      onDelimiterChange(
+                        event.target.value as Delimiter | 'auto',
+                      )
+                    }
+                    className={fieldInputClass}
+                  >
+                    <option value="auto">Auto-detect</option>
+                    <option value=",">Comma (,)</option>
+                    <option value=";">Semicolon (;)</option>
+                    <option value={'\t'}>Tab</option>
+                    <option value="|">Pipe (|)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="locale-select" className={fieldLabelClass}>
+                  Locale
+                </label>
+                <select
+                  id="locale-select"
+                  value={locale}
+                  onChange={(event) =>
+                    onLocaleChange(event.target.value as LocaleId)
+                  }
+                  className={fieldInputClass}
                 >
-                  <span className="text-sm font-semibold text-ink">
-                    {sample.name}
-                  </span>
-                  <span className="text-xs leading-5 text-muted">
-                    {sample.description}
-                  </span>
-                </button>
-              ))}
+                  <option value="auto">Auto-detect</option>
+                  <option value="en-US">English (en-US)</option>
+                  <option value="pt-BR">Portuguese / Brazil (pt-BR)</option>
+                  <option value="eu">European (EU)</option>
+                  <option value="iso">ISO 8601</option>
+                </select>
+                <p className="mt-1.5 text-[11px] leading-4 text-muted">
+                  Controls decimal separators, currency parsing, and date order.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {largeFileWarning ? (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-lg border border-rule bg-warn-bg px-3 py-2.5 text-xs leading-5 text-warn"
+          >
+            <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0" />
+            <p>
+              This file is larger than 25 MB. Processing stays local, but
+              parsing may take time and use significant memory. The preview is
+              capped at 50 rows while generated outputs cover all rows.
+            </p>
+          </div>
+        ) : null}
+
+        {inputError !== null ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-lg border border-rule bg-danger-bg px-3 py-2.5 text-xs leading-5 text-danger"
+          >
+            <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0" />
+            <p>{inputError}</p>
+          </div>
+        ) : null}
+
+        <div>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-sm font-semibold text-ink">Sample datasets</h2>
+            <p className="text-xs text-muted">
+              Synthetic data for quick checks
+            </p>
+          </div>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            {SAMPLE_DATASETS.map((sample) => (
+              <button
+                key={sample.id}
+                type="button"
+                onClick={() => onLoadSample(sample)}
+                className="group flex h-full flex-col rounded-lg border border-rule bg-panel p-4 text-left shadow-sm transition-colors hover:border-rule-strong hover:bg-panel-strong/60"
+              >
+                <span className="flex h-8 w-8 items-center justify-center rounded-md bg-panel-strong text-muted transition-colors group-hover:text-accent">
+                  <SampleCardIcon sampleId={sample.id} />
+                </span>
+                <span className="mt-3 text-sm font-medium text-ink">
+                  {sample.name}
+                </span>
+                <span className="mt-1 flex-1 text-xs leading-5 text-muted">
+                  {sample.description}
+                </span>
+                <span className="mt-3 flex flex-wrap gap-1.5">
+                  {(SAMPLE_CHIPS[sample.id] ?? []).map((chip) => (
+                    <span
+                      key={chip}
+                      className="rounded-md bg-panel-strong px-1.5 py-0.5 font-mono text-[10px] text-muted"
+                    >
+                      {chip}
+                    </span>
+                  ))}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {fileInput}
+      </div>
+    );
+  }
+
+  const statusSummary =
+    stats !== null ? (
+      <span className="flex flex-wrap items-center gap-x-1.5">
+        <span>{formatInteger(stats.rowCount)} rows</span>
+        <span aria-hidden="true">·</span>
+        <span>{formatInteger(stats.columnCount)} cols</span>
+        <span aria-hidden="true">·</span>
+        <span>{formatDuration(stats.elapsedMs)}</span>
+      </span>
+    ) : (
+      <span>
+        {isRunning
+          ? 'Processing...'
+          : status === 'error'
+            ? 'Inspection failed'
+            : status === 'cancelled'
+              ? 'Inspection cancelled'
+              : 'Ready to inspect'}
+      </span>
+    );
+
+  return (
+    <div className="space-y-3">
+      <h1 className="sr-only">Inspect CSV</h1>
+      <section
+        aria-label="Loaded CSV source"
+        className="rounded-lg border border-rule bg-panel shadow-sm"
+      >
+        <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 sm:px-4">
+          <div className="flex min-w-0 flex-1 basis-60 items-center gap-2">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
+              <FileIcon className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p
+                className="truncate text-sm font-medium text-ink"
+                title={sourceLabel ?? undefined}
+              >
+                {sourceLabel ?? 'Loaded CSV'}
+              </p>
+              <p className="flex flex-wrap items-center gap-x-1.5 font-mono text-[11px] tabular-nums text-muted">
+                {statusSummary}
+                {sourceBytes !== null ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{formatBytes(sourceBytes)}</span>
+                  </>
+                ) : null}
+              </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 border-t border-rule pt-4">
-            <button
-              type="button"
-              onClick={onReinspect}
-              disabled={!canReinspect || isRunning}
-              className="border border-rule-strong bg-paper px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-panel-strong disabled:cursor-not-allowed disabled:border-rule disabled:text-muted"
+          <div className="flex flex-wrap items-center gap-1.5">
+            <label htmlFor="table-name-input" className="sr-only">
+              Table name
+            </label>
+            <input
+              id="table-name-input"
+              type="text"
+              value={tableName}
+              onChange={(event) => onTableNameChange(event.target.value)}
+              maxLength={80}
+              spellCheck={false}
+              placeholder="csv_import"
+              title="Table name"
+              className={`${compactControlClass} w-32 font-mono`}
+            />
+
+            <select
+              aria-label="Encoding"
+              value={encoding}
+              onChange={(event) =>
+                onEncodingChange(event.target.value as Encoding)
+              }
+              className={`${compactControlClass} w-[7.75rem]`}
             >
-              Re-inspect CSV
-            </button>
+              <option value="utf-8">UTF-8</option>
+              <option value="windows-1252">Windows-1252</option>
+            </select>
+
+            <select
+              aria-label="Delimiter"
+              value={delimiter}
+              onChange={(event) =>
+                onDelimiterChange(event.target.value as Delimiter | 'auto')
+              }
+              className={`${compactControlClass} w-[8.5rem]`}
+            >
+              <option value="auto">Auto-detect</option>
+              <option value=",">Comma (,)</option>
+              <option value=";">Semicolon (;)</option>
+              <option value={'\t'}>Tab</option>
+              <option value="|">Pipe (|)</option>
+            </select>
+
+            <select
+              aria-label="Locale"
+              value={locale}
+              onChange={(event) =>
+                onLocaleChange(event.target.value as LocaleId)
+              }
+              className={`${compactControlClass} w-[9.5rem]`}
+            >
+              <option value="auto">Auto-detect</option>
+              <option value="en-US">English (en-US)</option>
+              <option value="pt-BR">Portuguese / Brazil (pt-BR)</option>
+              <option value="eu">European (EU)</option>
+              <option value="iso">ISO 8601</option>
+            </select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
             {isRunning ? (
               <button
                 type="button"
                 onClick={onCancel}
-                className="border border-rule-strong bg-danger-bg px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-danger transition-colors hover:bg-danger hover:text-paper"
+                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-rule bg-panel px-2.5 text-xs font-medium text-danger transition-colors hover:bg-danger-bg"
               >
+                <XIcon className="h-3.5 w-3.5" />
                 Cancel
               </button>
             ) : null}
-            {hasWorkspace ? (
-              <button
-                type="button"
-                onClick={onClear}
-                className="border border-rule bg-transparent px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-muted transition-colors hover:border-rule-strong hover:text-ink"
-              >
-                Clear workspace
-              </button>
-            ) : null}
-            <p className="w-full text-xs leading-5 text-muted sm:w-auto sm:flex-1">
-              Encoding, delimiter, and locale changes apply on the next
-              inspection.
+            <button
+              type="button"
+              onClick={onReinspect}
+              disabled={!canReinspect || isRunning}
+              className={secondaryButtonClass}
+            >
+              <RefreshIcon className="h-3.5 w-3.5" />
+              Re-inspect
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className={secondaryButtonClass}
+            >
+              <UploadIcon className="h-3.5 w-3.5" />
+              Replace
+            </button>
+            <button
+              type="button"
+              onClick={handleClearClick}
+              className={secondaryButtonClass}
+            >
+              <XIcon className="h-3.5 w-3.5" />
+              Clear
+            </button>
+          </div>
+        </div>
+
+        {isRunning ? (
+          <div className="border-t border-rule px-3 py-2.5 sm:px-4">
+            <div className="flex items-center justify-between gap-3 text-xs">
+              <span role="status" className="text-muted">
+                {progress?.message ?? 'Inspecting CSV locally...'}
+              </span>
+              <span className="font-mono tabular-nums text-muted">
+                {progress?.percent ?? 0}%
+              </span>
+            </div>
+            <progress
+              value={progress?.percent ?? 0}
+              max={100}
+              aria-label="CSV inspection progress"
+              className="app-progress mt-2 w-full"
+            >
+              {progress?.percent ?? 0}%
+            </progress>
+          </div>
+        ) : null}
+
+        {largeFileWarning ? (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 border-t border-rule bg-warn-bg px-3 py-2.5 text-xs leading-5 text-warn sm:px-4"
+          >
+            <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0" />
+            <p>
+              This source is larger than 25 MB. Processing stays local, but
+              parsing may take time and use significant memory. The preview is
+              capped at 50 rows while generated outputs cover all rows.
             </p>
           </div>
+        ) : null}
 
-          <div aria-live="polite" className="min-h-0">
-            {isRunning ? (
-              <div className="space-y-2 border border-rule-strong bg-paper p-3">
-                <div className="flex items-center justify-between gap-3 text-xs">
-                  <span role="status" className="text-ink">
-                    {progress?.message ?? 'Inspecting CSV locally...'}
-                  </span>
-                  <span className="font-mono tabular-nums text-muted">
-                    {progress?.percent ?? 0}%
-                  </span>
-                </div>
-                <progress
-                  value={progress?.percent ?? 0}
-                  max={100}
-                  aria-label="CSV inspection progress"
-                  className="editorial-progress w-full"
-                >
-                  {progress?.percent ?? 0}%
-                </progress>
-              </div>
-            ) : null}
+        {inputError !== null ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 border-t border-rule bg-danger-bg px-3 py-2.5 text-xs leading-5 text-danger sm:px-4"
+          >
+            <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0" />
+            <p>{inputError}</p>
           </div>
+        ) : null}
 
-          {inputError !== null ? (
-            <div
-              role="alert"
-              className="border border-rule-strong bg-danger-bg px-3 py-2 text-xs leading-5 text-danger"
-            >
-              {inputError}
-            </div>
-          ) : null}
-
-          {error !== null ? (
-            <div
-              role="alert"
-              className="border border-rule-strong bg-danger-bg px-3 py-2 text-xs leading-5 text-danger"
-            >
-              <span className="font-mono font-semibold uppercase tracking-[0.08em]">
-                {error.code}:
-              </span>{' '}
-              {error.message}
+        {error !== null ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 border-t border-rule bg-danger-bg px-3 py-2.5 text-xs leading-5 text-danger sm:px-4"
+          >
+            <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0" />
+            <div>
+              <p>{error.message}</p>
               {error.details !== undefined ? (
-                <span className="mt-1 block text-danger">{error.details}</span>
+                <p className="mt-1">{error.details}</p>
               ) : null}
             </div>
-          ) : null}
+          </div>
+        ) : null}
 
-          {status === 'cancelled' ? (
-            <div
-              role="status"
-              className="border border-rule bg-paper px-3 py-2 text-xs leading-5 text-muted"
-            >
-              Inspection cancelled. The local worker was terminated; your source
-              remains in memory until you clear it or close the tab.
-            </div>
-          ) : null}
-        </div>
+        {status === 'cancelled' ? (
+          <div
+            role="status"
+            className="border-t border-rule px-3 py-2.5 text-xs leading-5 text-muted sm:px-4"
+          >
+            Inspection cancelled. The local worker stopped; the source remains
+            in memory until you clear it or close the tab.
+          </div>
+        ) : null}
+      </section>
 
-        <div className="min-w-0 space-y-4">
-          <fieldset className="space-y-3 border border-rule bg-paper p-4">
-            <legend className="px-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
-              Inspection settings
-            </legend>
-
-            <div>
-              <label htmlFor="table-name-input" className={labelClass}>
-                Table name
-              </label>
-              <input
-                id="table-name-input"
-                type="text"
-                value={tableName}
-                onChange={(event) => onTableNameChange(event.target.value)}
-                maxLength={80}
-                spellCheck={false}
-                placeholder="csv_import"
-                className={inputClass}
-              />
-              <p className="mt-1 text-[11px] leading-4 text-muted">
-                Updates generated outputs immediately without reparsing.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label htmlFor="encoding-select" className={labelClass}>
-                  Encoding
-                </label>
-                <select
-                  id="encoding-select"
-                  value={encoding}
-                  onChange={(event) =>
-                    onEncodingChange(event.target.value as Encoding)
-                  }
-                  className={selectClass}
-                >
-                  <option value="utf-8">UTF-8</option>
-                  <option value="windows-1252">Windows-1252</option>
-                </select>
-              </div>
-              <div>
-                <label htmlFor="delimiter-select" className={labelClass}>
-                  Delimiter
-                </label>
-                <select
-                  id="delimiter-select"
-                  value={delimiter}
-                  onChange={(event) =>
-                    onDelimiterChange(
-                      event.target.value as Delimiter | 'auto',
-                    )
-                  }
-                  className={selectClass}
-                >
-                  <option value="auto">Auto-detect</option>
-                  <option value=",">Comma (,)</option>
-                  <option value=";">Semicolon (;)</option>
-                  <option value={'\t'}>Tab</option>
-                  <option value="|">Pipe (|)</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="locale-select" className={labelClass}>
-                Locale
-              </label>
-              <select
-                id="locale-select"
-                value={locale}
-                onChange={(event) =>
-                  onLocaleChange(event.target.value as LocaleId)
-                }
-                className={selectClass}
-              >
-                <option value="auto">Auto-detect</option>
-                <option value="en-US">English (en-US)</option>
-                <option value="pt-BR">Portuguese / Brazil (pt-BR)</option>
-                <option value="eu">European (EU)</option>
-                <option value="iso">ISO 8601</option>
-              </select>
-              <p className="mt-1 text-[11px] leading-4 text-muted">
-                Controls decimal separators, currency parsing, and date order.
-              </p>
-            </div>
-          </fieldset>
-        </div>
-      </div>
-    </section>
+      {fileInput}
+    </div>
   );
 }
