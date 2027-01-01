@@ -6,6 +6,7 @@ import {
   updateColumnOverride,
 } from '../utils/columns';
 import { formatInteger, formatPercent } from '../utils/format';
+import { AlertTriangleIcon, FlagIcon } from './Icons';
 
 interface ColumnsDeskProps {
   columns: readonly ColumnProfile[];
@@ -46,52 +47,50 @@ export function ColumnsDesk({
     columnIndex: number,
     patch: Parameters<typeof updateColumnOverride>[2],
   ): void => {
-    onOverridesChange(
-      updateColumnOverride(overrides, columnIndex, patch),
-    );
+    onOverridesChange(updateColumnOverride(overrides, columnIndex, patch));
   };
 
   return (
     <section
       aria-labelledby="columns-desk-heading"
-      className="border border-rule-strong bg-panel"
+      className="overflow-hidden rounded-lg border border-rule bg-panel shadow-sm"
     >
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-rule-strong px-4 py-4 sm:px-6">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-rule px-4 py-4 sm:px-5">
         <div>
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
-            02 / Columns inspection desk
-          </p>
           <h2
             id="columns-desk-heading"
-            className="mt-1 text-xl font-semibold tracking-tight text-ink sm:text-2xl"
+            className="text-base font-semibold tracking-tight text-ink"
           >
-            Inspect and adjust columns
+            Columns
           </h2>
+          <p className="mt-0.5 text-xs leading-5 text-muted">
+            Edit names, override types, and set constraints. Changes update the
+            generated output immediately.
+          </p>
         </div>
-        <p className="max-w-lg text-xs leading-5 text-muted sm:text-right">
-          Rename normalized fields, override inferred types, set constraints, and
-          review anomalies. Changes update outputs immediately.
-        </p>
       </div>
 
       {sampledColumn !== undefined ? (
         <div
           role="note"
-          className="border-b border-rule-strong bg-warn-bg px-4 py-2 text-xs leading-5 text-warn sm:px-6"
+          className="flex items-start gap-2 border-b border-rule bg-warn-bg px-4 py-2 text-xs leading-5 text-warn sm:px-5"
         >
-          Sample disclosure: type inference used the first{' '}
-          <span className="font-mono tabular-nums">
-            {formatInteger(sampledRows)}
-          </span>{' '}
-          of{' '}
-          <span className="font-mono tabular-nums">
-            {formatInteger(sampledTotalRows)}
-          </span>{' '}
-          rows. Diagnostics and generated INSERTS still cover all{' '}
-          <span className="font-mono tabular-nums">
-            {formatInteger(totalRows)}
-          </span>{' '}
-          rows.
+          <AlertTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <p>
+            Type inference used the first{' '}
+            <span className="font-mono tabular-nums">
+              {formatInteger(sampledRows)}
+            </span>{' '}
+            of{' '}
+            <span className="font-mono tabular-nums">
+              {formatInteger(sampledTotalRows)}
+            </span>{' '}
+            rows. Diagnostics and generated INSERT statements still cover all{' '}
+            <span className="font-mono tabular-nums">
+              {formatInteger(totalRows)}
+            </span>{' '}
+            rows.
+          </p>
         </div>
       ) : null}
 
@@ -99,38 +98,38 @@ export function ColumnsDesk({
         <table className="w-full min-w-[68rem] border-collapse text-left text-sm">
           <caption className="sr-only">
             Column profiles with editable normalized names, inferred types,
-            constraint toggles, diagnostics, and anomaly inspector.
+            constraint toggles, diagnostics, and anomaly details.
           </caption>
           <thead className="bg-panel-strong">
-            <tr className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
-              <th scope="col" className="px-4 py-3 font-semibold">
+            <tr className="text-xs font-medium text-muted">
+              <th scope="col" className="px-4 py-2.5 font-medium">
                 Original header
               </th>
-              <th scope="col" className="px-4 py-3 font-semibold">
+              <th scope="col" className="px-4 py-2.5 font-medium">
                 Normalized name
               </th>
-              <th scope="col" className="px-4 py-3 font-semibold">
+              <th scope="col" className="px-4 py-2.5 font-medium">
                 Type and confidence
               </th>
-              <th scope="col" className="px-3 py-3 text-center font-semibold">
+              <th scope="col" className="px-3 py-2.5 text-center font-medium">
                 Nullable
               </th>
-              <th scope="col" className="px-3 py-3 text-center font-semibold">
+              <th scope="col" className="px-3 py-2.5 text-center font-medium">
                 PK
               </th>
-              <th scope="col" className="px-3 py-3 text-center font-semibold">
+              <th scope="col" className="px-3 py-2.5 text-center font-medium">
                 Unique
               </th>
-              <th scope="col" className="px-4 py-3 text-right font-semibold">
+              <th scope="col" className="px-4 py-2.5 text-right font-medium">
                 Null %
               </th>
-              <th scope="col" className="px-4 py-3 text-right font-semibold">
+              <th scope="col" className="px-4 py-2.5 text-right font-medium">
                 Distinct
               </th>
-              <th scope="col" className="px-4 py-3 font-semibold">
-                Min / Max
+              <th scope="col" className="px-4 py-2.5 font-medium">
+                Min / max
               </th>
-              <th scope="col" className="px-4 py-3 font-semibold">
+              <th scope="col" className="px-4 py-2.5 font-medium">
                 Anomalies
               </th>
             </tr>
@@ -155,18 +154,21 @@ export function ColumnsDesk({
                           ? column.originalHeader
                           : '(empty header)'}
                       </span>
-                      <span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
+                      <span className="mt-1 block font-mono text-[11px] text-muted">
                         Column {column.index + 1}
                       </span>
                       {column.reservedKeyword ? (
-                        <span className="mt-1 inline-block border border-rule-strong px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.06em] text-ink">
+                        <span className="mt-1.5 inline-block rounded-md border border-rule px-1.5 py-0.5 text-[10px] font-medium text-muted">
                           Reserved SQL / quoted
                         </span>
                       ) : null}
                     </td>
 
                     <td className="px-4 py-3">
-                      <label className="sr-only" htmlFor={`sql-name-${column.index}`}>
+                      <label
+                        className="sr-only"
+                        htmlFor={`sql-name-${column.index}`}
+                      >
                         Normalized SQL name for {columnLabel}
                       </label>
                       <input
@@ -180,9 +182,9 @@ export function ColumnsDesk({
                         }
                         maxLength={80}
                         spellCheck={false}
-                        className="w-40 border border-rule-strong bg-paper px-2 py-1 font-mono text-xs text-ink"
+                        className="w-40 rounded-md border border-rule bg-panel px-2 py-1.5 font-mono text-xs text-ink transition-colors hover:border-rule-strong focus:border-accent"
                       />
-                      <span className="mt-1 block font-mono text-[10px] leading-4 text-muted">
+                      <span className="mt-1.5 block font-mono text-[10px] leading-4 text-muted">
                         SQL: {column.sqlName}
                         <br />
                         TS: {column.tsName}
@@ -190,7 +192,10 @@ export function ColumnsDesk({
                     </td>
 
                     <td className="px-4 py-3">
-                      <label className="sr-only" htmlFor={`type-override-${column.index}`}>
+                      <label
+                        className="sr-only"
+                        htmlFor={`type-override-${column.index}`}
+                      >
                         Type override for {columnLabel}
                       </label>
                       <select
@@ -201,7 +206,7 @@ export function ColumnsDesk({
                             typeKind: event.target.value as ColumnTypeKind,
                           })
                         }
-                        className="w-36 border border-rule-strong bg-paper px-2 py-1 font-mono text-xs text-ink"
+                        className="w-36 rounded-md border border-rule bg-panel px-2 py-1.5 font-mono text-xs text-ink transition-colors hover:border-rule-strong focus:border-accent"
                       >
                         {COLUMN_TYPE_OPTIONS.map((typeKind) => (
                           <option key={typeKind} value={typeKind}>
@@ -209,8 +214,9 @@ export function ColumnsDesk({
                           </option>
                         ))}
                       </select>
-                      <span className="mt-1 inline-flex items-center gap-1 border border-rule px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-muted">
-                        {formatPercent(column.type.confidence * 100, 0)} confidence
+                      <span className="mt-1.5 inline-flex items-center rounded-md bg-panel-strong px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-muted">
+                        {formatPercent(column.type.confidence * 100, 0)}{' '}
+                        confidence
                       </span>
                       {column.type.kind === 'numeric' &&
                       column.type.precision !== undefined ? (
@@ -305,10 +311,10 @@ export function ColumnsDesk({
                           onClick={() => toggleExpanded(column.index)}
                           aria-expanded={isExpanded}
                           aria-controls={detailsId}
-                          className="border border-rule-strong bg-paper px-2 py-1 font-mono text-[11px] tabular-nums text-ink transition-colors hover:bg-panel-strong"
+                          className="inline-flex items-center gap-1.5 rounded-md border border-rule bg-panel px-2 py-1 font-mono text-[11px] tabular-nums text-ink transition-colors hover:bg-panel-strong"
                         >
-                          {formatInteger(column.anomalyCount)} flagged{' '}
-                          {isExpanded ? '−' : '+'}
+                          <FlagIcon className="h-3.5 w-3.5 text-danger" />
+                          {formatInteger(column.anomalyCount)} flagged
                         </button>
                       ) : (
                         <span className="font-mono text-xs tabular-nums text-muted">
@@ -319,14 +325,11 @@ export function ColumnsDesk({
                   </tr>
 
                   {isExpanded ? (
-                    <tr
-                      id={detailsId}
-                      className="border-t border-rule bg-paper"
-                    >
-                      <td colSpan={10} className="px-4 py-4 sm:px-6">
+                    <tr id={detailsId} className="border-t border-rule bg-panel">
+                      <td colSpan={10} className="px-4 py-4 sm:px-5">
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
                           <h3 className="text-sm font-semibold text-ink">
-                            Anomaly inspector — {columnLabel}
+                            Anomalies in {columnLabel}
                           </h3>
                           <span className="font-mono text-[11px] tabular-nums text-muted">
                             Showing {formatInteger(column.anomalies.length)} of{' '}
@@ -335,17 +338,17 @@ export function ColumnsDesk({
                         </div>
 
                         {column.anomalies.length > 0 ? (
-                          <div className="mt-3 overflow-x-auto border border-rule">
+                          <div className="mt-3 overflow-x-auto rounded-md border border-rule">
                             <table className="w-full min-w-[36rem] border-collapse text-left text-xs">
                               <thead className="bg-panel-strong">
-                                <tr className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
-                                  <th scope="col" className="px-3 py-2 font-semibold">
+                                <tr className="text-muted">
+                                  <th scope="col" className="px-3 py-2 font-medium">
                                     CSV row
                                   </th>
-                                  <th scope="col" className="px-3 py-2 font-semibold">
+                                  <th scope="col" className="px-3 py-2 font-medium">
                                     Raw value
                                   </th>
-                                  <th scope="col" className="px-3 py-2 font-semibold">
+                                  <th scope="col" className="px-3 py-2 font-medium">
                                     Reason
                                   </th>
                                 </tr>
