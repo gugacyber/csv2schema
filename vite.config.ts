@@ -7,6 +7,9 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: false,
+    // Emit imported fonts as same-origin files so `font-src 'self'` remains
+    // effective instead of inlining them as data: URIs.
+    assetsInlineLimit: 0,
   },
   test: {
     environment: 'node',
