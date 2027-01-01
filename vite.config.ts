@@ -7,6 +7,9 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: false,
+    // Keep imported fonts as same-origin files instead of inline data: URIs
+    // so the strict font-src 'self' CSP remains intact.
+    assetsInlineLimit: 0,
   },
   test: {
     environment: 'node',
