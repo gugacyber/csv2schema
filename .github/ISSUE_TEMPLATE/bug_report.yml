@@ -1,0 +1,56 @@
+name: Bug report
+description: Report a reproducible defect in csv2schema.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug. Do not include real personal data, credentials, or sensitive CSV contents. For security vulnerabilities, use GitHub Security Advisories instead of a public issue.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What happened, and what did you expect instead?
+      placeholder: A concise description of the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Provide minimal, synthetic steps or a sample CSV that reproduces the issue.
+      placeholder: |
+        1. Load this synthetic CSV...
+        2. Select locale...
+        3. Observe...
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Firefox 140, Chrome 138, Safari 18
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system
+      placeholder: macOS, Windows, Linux, iOS, Android
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console output or screenshots
+      description: Remove any sensitive values before pasting errors or attaching images.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues before opening this report.
+          required: true
+        - label: I removed real personal data and secrets from this report.
+          required: true
