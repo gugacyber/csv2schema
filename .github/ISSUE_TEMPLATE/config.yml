@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/gugacyber/csv2schema/security/advisories/new
+    about: Report security issues privately. Do not include real personal data or secrets.
+  - name: Read the contribution guide
+    url: https://github.com/gugacyber/csv2schema/blob/main/CONTRIBUTING.md
+    about: Review development setup, commit rules, and pull request expectations before contributing.
