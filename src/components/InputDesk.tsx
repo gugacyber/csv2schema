@@ -430,19 +430,18 @@ export function InputDesk({
                 </label>
                 <select
                   id="delimiter-select"
-                  value={delimiter === '\t' ? '\\t' : delimiter}
-                  onChange={(event) => {
-                    const value = event.target.value;
+                  value={delimiter}
+                  onChange={(event) =>
                     onDelimiterChange(
-                      value === '\\t' ? '\t' : (value as Delimiter | 'auto'),
-                    );
-                  }}
+                      event.target.value as Delimiter | 'auto',
+                    )
+                  }
                   className={selectClass}
                 >
                   <option value="auto">Auto-detect</option>
                   <option value=",">Comma (,)</option>
                   <option value=";">Semicolon (;)</option>
-                  <option value="\t">Tab</option>
+                  <option value={'\t'}>Tab</option>
                   <option value="|">Pipe (|)</option>
                 </select>
               </div>
