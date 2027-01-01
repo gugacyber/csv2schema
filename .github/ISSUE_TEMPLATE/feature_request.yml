@@ -1,0 +1,50 @@
+name: Feature request
+description: Suggest an improvement or a new capability for csv2schema.
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting an improvement. csv2schema is strictly client-side, so proposals must not require a backend, uploads, telemetry, or external runtime requests.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or motivation
+      description: What workflow is difficult or missing today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior, output format, or interface you would like.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Describe any workarounds or other approaches you considered.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Core engine
+        - User interface
+        - Security and privacy
+        - Documentation
+        - Build and CI
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: This request keeps all data processing in the browser with zero uploads.
+          required: true
+        - label: I searched existing issues before opening this request.
+          required: true
