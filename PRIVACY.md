@@ -17,12 +17,12 @@ csv2schema is designed as a local browser tool. This document explains what that
 When you select, drop, or paste a CSV file:
 
 1. The browser reads the file into memory through the `File` API.
-2. A dedicated same-origin Web Worker receives the text in memory and parses it with PapaParse.
+2. A dedicated same-origin Web Worker receives the CSV bytes or pasted text in memory and parses it with PapaParse.
 3. Profiling, type inference, and code generation run locally.
 4. Results are displayed in the page and can be copied or downloaded by you.
-5. When you reload or close the tab, the in-memory data is released. The application does not save uploaded data to `localStorage`, `sessionStorage`, `IndexedDB`, or the Cache API.
+5. Use **Clear workspace** to release in-memory data immediately; otherwise reloading or closing the tab releases it. The application does not save uploaded data to `localStorage`, `sessionStorage`, `IndexedDB`, or the Cache API.
 
-Any preferences such as theme selection, if persisted at all, are limited to non-sensitive interface settings and never include CSV content.
+The light/dark theme choice is held only in memory for the current page session and is not persisted. CSV content is never used as a preference.
 
 ## GDPR transparency notes
 
