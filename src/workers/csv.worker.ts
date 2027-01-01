@@ -162,7 +162,7 @@ async function handleAnalyzeRequest(request: AnalyzeRequest): Promise<void> {
     });
   } catch (error) {
     if (!isCancelled(runId)) {
-      post(createWorkerErrorResponse(runId, formatWorkerError(error)));
+      post(createWorkerErrorResponse(runId, error));
     }
   } finally {
     finishRun(runId);
