@@ -11,6 +11,7 @@ export function sanitizeFilename(input: string, fallback = 'csv2schema-output'):
     .replace(/[\u0000-\u001f\u007f]/g, '')
     .replace(/[^A-Za-z0-9._-]+/g, '-')
     .replace(/-+/g, '-')
+    .replace(/-+\./g, '.')
     .replace(/\.+/g, '.')
     .replace(/^[._-]+|[._-]+$/g, '');
 
