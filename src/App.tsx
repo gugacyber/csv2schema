@@ -3,6 +3,7 @@ import { ColumnsDesk } from './components/ColumnsDesk';
 import { DataPreview } from './components/DataPreview';
 import { Header } from './components/Header';
 import type { Theme } from './components/Header';
+import { GithubIcon, ShieldIcon } from './components/Icons';
 import { InputDesk } from './components/InputDesk';
 import { OutputStudio } from './components/OutputStudio';
 import type { OutputSettings, OutputTab } from './components/OutputStudio';
@@ -19,7 +20,7 @@ import { useCsvWorker } from './hooks/useCsvWorker';
 import { applyColumnOverrides } from './utils/columns';
 import type { ColumnOverrideMap } from './utils/columns';
 import { deriveTableNameFromFilename } from './utils/filename';
-import { formatDuration, formatInteger, formatPercent } from './utils/format';
+import { formatInteger } from './utils/format';
 import { getSourceByteLength } from './workers/protocol';
 import type { CsvWorkerSource } from './workers/protocol';
 
@@ -33,19 +34,6 @@ const DEFAULT_SETTINGS: OutputSettings = {
   includeComments: true,
   includeRlsStarter: false,
 };
-
-function describeDelimiter(delimiter: Delimiter): string {
-  switch (delimiter) {
-    case ',':
-      return 'Comma';
-    case ';':
-      return 'Semicolon';
-    case '\t':
-      return 'Tab';
-    case '|':
-      return 'Pipe';
-  }
-}
 
 export default function App() {
   const [theme, setTheme] = useState<Theme>('light');
@@ -68,6 +56,7 @@ export default function App() {
   const [delimiter, setDelimiter] = useState<Delimiter | 'auto'>('auto');
   const [locale, setLocale] = useState<LocaleId>('auto');
   const [inputError, setInputError] = useState<string | null>(null);
+  const [earlyFileWarning, setEarlyFileWarning] = useState(false);
   const [activeOutput, setActiveOutput] = useState<OutputTab>('ddl');
   const [settings, setSettings] = useState<OutputSettings>(DEFAULT_SETTINGS);
   const [overrideState, setOverrideState] = useState<{
@@ -87,7 +76,8 @@ export default function App() {
     [source],
   );
   const largeFileWarning =
-    sourceBytes !== null && sourceBytes > LARGE_FILE_THRESHOLD_BYTES;
+    earlyFileWarning ||
+    (sourceBytes !== null && sourceBytes > LARGE_FILE_THRESHOLD_BYTES);
 
   const effectiveTableName =
     tableName.trim().length > 0 ? tableName : 'csv_import';
@@ -184,6 +174,7 @@ export default function App() {
       locale: LocaleId;
     },
   ): void => {
+    setEarlyFileWarning(false);
     setInputError(null);
     setSource(nextSource);
     setSourceLabel(options.label);
@@ -204,6 +195,7 @@ export default function App() {
 
   const handleFileSelected = async (file: File): Promise<void> => {
     setInputError(null);
+    setEarlyFileWarning(file.size > LARGE_FILE_THRESHOLD_BYTES);
     try {
       const buffer = await file.arrayBuffer();
       startAnalysis(
@@ -217,6 +209,7 @@ export default function App() {
         },
       );
     } catch {
+      setEarlyFileWarning(false);
       setInputError(
         'Could not read the selected file. Check browser file permissions and try again.',
       );
@@ -254,6 +247,7 @@ export default function App() {
       return;
     }
     setInputError(null);
+    setEarlyFileWarning(false);
     analyze({
       source,
       options: {
@@ -270,6 +264,7 @@ export default function App() {
     setSource(null);
     setSourceLabel(null);
     setInputError(null);
+    setEarlyFileWarning(false);
     setTableName('csv_import');
     setEncoding('utf-8');
     setDelimiter('auto');
@@ -289,11 +284,10 @@ export default function App() {
     });
   };
 
-  const hasWorkspace =
-    source !== null || analysis !== null || inputError !== null;
+  const hasSource = source !== null || analysis !== null;
 
   return (
-    <div className="min-h-screen bg-paper text-ink">
+    <div className="flex min-h-screen flex-col bg-paper text-ink">
       <Header
         theme={theme}
         onToggleTheme={() =>
@@ -304,7 +298,9 @@ export default function App() {
 
       <main
         id="workspace"
-        className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8 lg:py-10"
+        className={`mx-auto w-full flex-1 space-y-5 px-4 py-8 sm:px-6 lg:px-8 ${
+          hasSource ? 'max-w-7xl' : 'max-w-5xl'
+        }`}
       >
         <InputDesk
           tableName={tableName}
@@ -330,106 +326,41 @@ export default function App() {
           sourceLabel={sourceLabel}
           sourceBytes={sourceBytes}
           canReinspect={source !== null && status !== 'running'}
-          hasWorkspace={hasWorkspace}
+          hasSource={hasSource}
           largeFileWarning={largeFileWarning}
+          stats={
+            analysis !== null
+              ? {
+                  rowCount: analysis.parsed.rows.length,
+                  columnCount: analysis.parsed.headers.length,
+                  elapsedMs: analysis.stats.elapsedMs,
+                }
+              : null
+          }
         />
 
         {analysis !== null ? (
           <>
-            <section
-              aria-label="Inspection summary"
-              className="border border-rule-strong bg-panel"
-            >
-              <div className="grid grid-cols-2 gap-px bg-rule sm:grid-cols-3 lg:grid-cols-6">
-                <div className="bg-panel px-4 py-3">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-                    Rows
-                  </p>
-                  <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-ink">
-                    {formatInteger(analysis.parsed.rows.length)}
-                  </p>
-                </div>
-                <div className="bg-panel px-4 py-3">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-                    Columns
-                  </p>
-                  <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-ink">
-                    {formatInteger(analysis.parsed.headers.length)}
-                  </p>
-                </div>
-                <div className="bg-panel px-4 py-3">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-                    Delimiter
-                  </p>
-                  <p className="mt-1 font-mono text-sm font-semibold text-ink">
-                    {describeDelimiter(analysis.parsed.delimiter)}
-                    {analysis.parsed.requestedDelimiter === 'auto' ? (
-                      <span className="ml-1 text-[10px] font-normal text-muted">
-                        auto
-                      </span>
-                    ) : null}
-                  </p>
-                </div>
-                <div className="bg-panel px-4 py-3">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-                    Encoding
-                  </p>
-                  <p className="mt-1 font-mono text-sm font-semibold text-ink">
-                    {analysis.parsed.encoding}
-                    {analysis.parsed.hadBom ? (
-                      <span className="ml-1 text-[10px] font-normal text-muted">
-                        BOM
-                      </span>
-                    ) : null}
-                  </p>
-                </div>
-                <div
-                  className="bg-panel px-4 py-3"
-                  title={analysis.result.locale.rationale.join(' ')}
-                >
-                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-                    Locale
-                  </p>
-                  <p className="mt-1 font-mono text-sm font-semibold text-ink">
-                    {analysis.result.locale.id}
-                    <span className="ml-1 text-[10px] font-normal tabular-nums text-muted">
-                      {analysis.result.locale.dateOrder} ·{' '}
-                      {formatPercent(analysis.result.locale.confidence * 100, 0)}
-                    </span>
-                  </p>
-                </div>
-                <div className="bg-panel px-4 py-3">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-                    Worker time
-                  </p>
-                  <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-ink">
-                    {formatDuration(analysis.stats.elapsedMs)}
-                  </p>
-                </div>
-              </div>
-              {analysis.parsed.issues.length > 0 ? (
-                <div className="border-t border-rule bg-warn-bg px-4 py-2 text-xs leading-5 text-warn sm:px-6">
+            {analysis.parsed.issues.length > 0 ? (
+              <div
+                role="status"
+                className="flex items-start gap-2 rounded-lg border border-rule bg-warn-bg px-3 py-2 text-xs leading-5 text-warn"
+              >
+                <span>
                   {formatInteger(analysis.parsed.issues.length)} parser issue
                   {analysis.parsed.issues.length === 1 ? '' : 's'} reported.
                   {analysis.parsed.issues[0] !== undefined
                     ? ` First issue: ${analysis.parsed.issues[0].message}`
                     : ''}
-                </div>
-              ) : null}
-            </section>
+                </span>
+              </div>
+            ) : null}
 
             <ColumnsDesk
               columns={projectedColumns}
               overrides={activeOverrides}
               onOverridesChange={handleOverridesChange}
               totalRows={analysis.parsed.rows.length}
-            />
-
-            <DataPreview
-              rows={analysis.parsed.rows.slice(0, PREVIEW_ROW_LIMIT)}
-              totalRows={analysis.parsed.rows.length}
-              columns={projectedColumns}
-              previewLimit={PREVIEW_ROW_LIMIT}
             />
 
             <OutputStudio
@@ -441,45 +372,39 @@ export default function App() {
               onSettingsChange={setSettings}
               downloadBaseName={downloadBaseName}
             />
+
+            <DataPreview
+              rows={analysis.parsed.rows.slice(0, PREVIEW_ROW_LIMIT)}
+              totalRows={analysis.parsed.rows.length}
+              columns={projectedColumns}
+              previewLimit={PREVIEW_ROW_LIMIT}
+            />
           </>
-        ) : (
-          <section
-            aria-live="polite"
-            className="border border-dashed border-rule-strong bg-panel px-6 py-10 text-center"
-          >
-            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
-              {status === 'running'
-                ? 'Local worker active'
-                : status === 'error'
-                  ? 'Inspection needs attention'
-                  : status === 'cancelled'
-                    ? 'Inspection cancelled'
-                    : 'Waiting for CSV'}
-            </p>
-            <h2 className="mt-2 text-lg font-semibold tracking-tight text-ink sm:text-xl">
-              {status === 'running'
-                ? `Inspecting CSV locally — ${progress?.percent ?? 0}%`
-                : status === 'error'
-                  ? 'Review the error above, then adjust the source or settings.'
-                  : status === 'cancelled'
-                    ? 'The worker was terminated. Re-inspect or load another source.'
-                    : 'Drop a file, paste text, or load a sample to open the inspection desk.'}
-            </h2>
-            <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-muted">
-              Parsing, profiling, and schema generation stay inside this browser
-              tab. Columns, anomaly previews, and generated artifacts appear
-              here.
-            </p>
-          </section>
-        )}
+        ) : null}
       </main>
 
-      <footer className="mt-8 border-t border-rule-strong bg-paper">
+      <footer className="border-t border-rule bg-paper">
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted sm:px-6 lg:px-8">
-          <p>csv2schema — local-only CSV inspection.</p>
-          <p className="font-mono uppercase tracking-[0.08em]">
-            No uploads · No storage · No telemetry
-          </p>
+          <p>Runs in your browser</p>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => setPrivacyOpen(true)}
+              className="inline-flex items-center gap-1.5 text-muted transition-colors hover:text-ink"
+            >
+              <ShieldIcon className="h-3.5 w-3.5" />
+              Privacy
+            </button>
+            <a
+              href="https://github.com/gugacyber/csv2schema"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-muted transition-colors hover:text-ink"
+            >
+              <GithubIcon className="h-3.5 w-3.5" />
+              GitHub
+            </a>
+          </div>
         </div>
       </footer>
 
