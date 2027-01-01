@@ -127,7 +127,7 @@ export function updateColumnOverride(
   overrides: ColumnOverrideMap,
   columnIndex: number,
   patch: Partial<ColumnOverride>,
-): Record<number, ColumnOverride> {
+): Record<number, ColumnOverride | undefined> {
   return {
     ...overrides,
     [columnIndex]: {
