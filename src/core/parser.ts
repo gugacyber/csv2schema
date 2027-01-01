@@ -46,10 +46,25 @@ export function stripBom(text: string): { text: string; hadBom: boolean } {
 }
 
 export function decodeCsvBytes(bytes: Uint8Array, encoding: Encoding = 'utf-8'): DecodedCsv {
+  let hadBom = false;
+  let payload = bytes;
+  if (
+    bytes.length >= 3 &&
+    bytes[0] === 0xef &&
+    bytes[1] === 0xbb &&
+    bytes[2] === 0xbf
+  ) {
+    hadBom = true;
+    payload = bytes.subarray(3);
+  }
   const decoder = new TextDecoder(encoding);
-  const decoded = decoder.decode(bytes);
-  const { text, hadBom } = stripBom(decoded);
-  return { text, hadBom, encoding };
+  const decoded = decoder.decode(payload);
+  const stripped = stripBom(decoded);
+  return {
+    text: stripped.text,
+    hadBom: hadBom || stripped.hadBom,
+    encoding,
+  };
 }
 
 export function detectDelimiter(text: string): Delimiter {
