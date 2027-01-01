@@ -1,17 +1,158 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: "Helvetica Neue", "Segoe UI", system-ui, -apple-system,
+    BlinkMacSystemFont, Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  --color-paper: var(--c-paper);
+  --color-panel: var(--c-panel);
+  --color-panel-strong: var(--c-panel-strong);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-rule: var(--c-rule);
+  --color-rule-strong: var(--c-rule-strong);
+  --color-accent: var(--c-accent);
+  --color-accent-ink: var(--c-accent-ink);
+  --color-danger: var(--c-danger);
+  --color-danger-bg: var(--c-danger-bg);
+  --color-warn: var(--c-warn);
+  --color-warn-bg: var(--c-warn-bg);
+  --color-success: var(--c-success);
+  --color-success-bg: var(--c-success-bg);
+}
+
 @layer base {
   :root {
     color-scheme: light;
-    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-      sans-serif;
-    background-color: #f5f2ea;
-    color: #171717;
+    --c-paper: #f4f0e6;
+    --c-panel: #fbf8f0;
+    --c-panel-strong: #e9e3d5;
+    --c-ink: #171614;
+    --c-muted: #59554b;
+    --c-rule: #c6bfae;
+    --c-rule-strong: #171614;
+    --c-accent: #a61b1b;
+    --c-accent-ink: #fffaf2;
+    --c-danger: #991b1b;
+    --c-danger-bg: #fee2e2;
+    --c-warn: #78350f;
+    --c-warn-bg: #fef3c7;
+    --c-success: #166534;
+    --c-success-bg: #dcfce7;
+    --c-focus: #a61b1b;
+    background-color: var(--c-paper);
+  }
+
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --c-paper: #0b1120;
+    --c-panel: #101827;
+    --c-panel-strong: #1b2537;
+    --c-ink: #f8fafc;
+    --c-muted: #c5d0e0;
+    --c-rule: #334155;
+    --c-rule-strong: #64748b;
+    --c-accent: #fca5a5;
+    --c-accent-ink: #1f0a0a;
+    --c-danger: #fecaca;
+    --c-danger-bg: #3f1d22;
+    --c-warn: #fde68a;
+    --c-warn-bg: #3a2d12;
+    --c-success: #86efac;
+    --c-success-bg: #123126;
+    --c-focus: #fca5a5;
+    background-color: var(--c-paper);
+  }
+
+  html {
+    background-color: var(--c-paper);
   }
 
   body {
     margin: 0;
     min-width: 320px;
     min-height: 100vh;
+    background-color: var(--c-paper);
+    color: var(--c-ink);
+    font-family: "Helvetica Neue", "Segoe UI", system-ui, -apple-system,
+      BlinkMacSystemFont, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--c-ink);
+    color: var(--c-paper);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--c-focus);
+    outline-offset: 2px;
+  }
+
+  input[type="checkbox"] {
+    accent-color: var(--c-ink);
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas,
+      "Liberation Mono", monospace;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  button:not(:disabled),
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+.editorial-progress {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 0.5rem;
+  border: 1px solid var(--c-rule-strong);
+  background-color: var(--c-paper);
+}
+
+.editorial-progress::-webkit-progress-bar {
+  background-color: var(--c-paper);
+}
+
+.editorial-progress::-webkit-progress-value {
+  background-color: var(--c-ink);
+}
+
+.editorial-progress::-moz-progress-bar {
+  background-color: var(--c-ink);
+}
+
+.privacy-dialog::backdrop {
+  background-color: rgba(9, 12, 20, 0.68);
+  backdrop-filter: blur(2px);
+}
+
+[data-theme="dark"] .privacy-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.74);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
