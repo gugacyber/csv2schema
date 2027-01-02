@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
+import { Check, Copy, DownloadSimple } from '@phosphor-icons/react';
 import { downloadTextFile } from '../utils/download';
 import { buildDownloadFilename } from '../utils/filename';
 import { formatInteger } from '../utils/format';
@@ -179,22 +180,13 @@ export function OutputStudio({
       aria-labelledby="output-studio-heading"
       className="border border-rule-strong bg-panel"
     >
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-rule-strong px-4 py-4 sm:px-6">
-        <div>
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
-            03 / Output studio
-          </p>
-          <h2
-            id="output-studio-heading"
-            className="mt-1 text-xl font-semibold tracking-tight text-ink sm:text-2xl"
-          >
-            Generate production-ready artifacts
-          </h2>
-        </div>
-        <p className="max-w-lg text-xs leading-5 text-muted sm:text-right">
-          Outputs update immediately from column overrides and generator
-          settings. Copy or download when ready.
-        </p>
+      <div className="border-b border-rule-strong px-4 py-4 sm:px-6">
+        <h2
+          id="output-studio-heading"
+          className="text-xl font-semibold tracking-tight text-ink sm:text-2xl"
+        >
+          Output
+        </h2>
       </div>
 
       <div
@@ -218,7 +210,7 @@ export function OutputStudio({
               tabIndex={isActive ? 0 : -1}
               onClick={() => onTabChange(tab.id)}
               onKeyDown={(event) => handleTabKeyDown(event, index)}
-              className={`shrink-0 border-r border-rule px-4 py-3 text-xs font-semibold uppercase tracking-[0.08em] transition-colors ${
+              className={`shrink-0 border-r border-rule px-4 py-3 text-xs font-medium transition-colors ${
                 isActive
                   ? 'bg-ink text-paper'
                   : 'bg-paper text-muted hover:bg-panel-strong hover:text-ink'
@@ -243,7 +235,7 @@ export function OutputStudio({
               <div>
                 <label
                   htmlFor="schema-name-input"
-                  className="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-muted"
+                  className="mb-1 block text-xs font-medium text-muted"
                 >
                   Schema name
                 </label>
@@ -260,11 +252,9 @@ export function OutputStudio({
                   maxLength={80}
                   spellCheck={false}
                   placeholder="public"
-                  className={inputClass}
+                  title="Defaults to public when blank"
+                  className={`${inputClass} font-mono`}
                 />
-                <p className="mt-1 text-[11px] leading-4 text-muted">
-                  Normalized and quoted; defaults to public when blank.
-                </p>
               </div>
             ) : null}
 
@@ -272,7 +262,7 @@ export function OutputStudio({
               <div>
                 <label
                   htmlFor="batch-size-input"
-                  className="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-muted"
+                  className="mb-1 block text-xs font-medium text-muted"
                 >
                   INSERT batch size
                 </label>
@@ -293,11 +283,9 @@ export function OutputStudio({
                       batchSize: Math.min(1000, Math.max(1, Math.trunc(parsed))),
                     });
                   }}
+                  title="Rows per INSERT statement (1–1000)"
                   className={`${inputClass} tabular-nums`}
                 />
-                <p className="mt-1 text-[11px] leading-4 text-muted">
-                  Rows per INSERT statement (1–1000).
-                </p>
               </div>
             ) : null}
 
@@ -354,8 +342,7 @@ export function OutputStudio({
           </div>
         ) : (
           <p className="border border-rule bg-paper px-4 py-3 text-xs leading-5 text-muted">
-            Profile JSON captures locale, column types, constraints, diagnostics,
-            and anomalies without generator-specific options.
+            Profile JSON has no generator-specific options.
           </p>
         )}
 
@@ -366,16 +353,22 @@ export function OutputStudio({
               void handleCopy();
             }}
             disabled={!hasOutput}
-            className="border border-rule-strong bg-ink px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-paper transition-colors hover:bg-accent hover:text-accent-ink disabled:cursor-not-allowed disabled:border-rule disabled:bg-panel-strong disabled:text-muted"
+            className="inline-flex items-center gap-1.5 border border-rule-strong bg-ink px-4 py-2 text-xs font-medium text-paper transition-colors hover:bg-accent hover:text-accent-ink disabled:cursor-not-allowed disabled:border-rule disabled:bg-panel-strong disabled:text-muted"
           >
+            {feedback.startsWith('Copied') ? (
+              <Check size={15} weight="regular" aria-hidden="true" />
+            ) : (
+              <Copy size={15} weight="regular" aria-hidden="true" />
+            )}
             Copy output
           </button>
           <button
             type="button"
             onClick={handleDownload}
             disabled={!hasOutput}
-            className="border border-rule-strong bg-paper px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-panel-strong disabled:cursor-not-allowed disabled:border-rule disabled:text-muted"
+            className="inline-flex items-center gap-1.5 border border-rule-strong bg-paper px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-panel-strong disabled:cursor-not-allowed disabled:border-rule disabled:text-muted"
           >
+            <DownloadSimple size={15} weight="regular" aria-hidden="true" />
             Download
           </button>
           <span className="font-mono text-[11px] text-muted">
