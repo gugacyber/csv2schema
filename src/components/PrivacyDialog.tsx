@@ -40,21 +40,16 @@ export function PrivacyDialog({ open, onClose }: PrivacyDialogProps) {
       className="privacy-dialog m-auto max-h-[88dvh] w-[min(92vw,46rem)] max-w-2xl overflow-y-auto border border-rule-strong bg-panel p-0 text-ink shadow-2xl"
     >
       <div className="flex items-start justify-between gap-4 border-b border-rule-strong px-5 py-4 sm:px-7">
-        <div>
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
-            Privacy statement
-          </p>
-          <h2
-            id="privacy-dialog-title"
-            className="mt-1 text-xl font-semibold tracking-tight text-ink sm:text-2xl"
-          >
-            Private by architecture
-          </h2>
-        </div>
+        <h2
+          id="privacy-dialog-title"
+          className="text-xl font-semibold tracking-tight text-ink sm:text-2xl"
+        >
+          Privacy and local processing
+        </h2>
         <button
           type="button"
           onClick={onClose}
-          className="shrink-0 border border-rule-strong bg-paper px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-panel-strong"
+          className="shrink-0 border border-rule-strong bg-paper px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-panel-strong"
         >
           Close
         </button>
@@ -62,16 +57,16 @@ export function PrivacyDialog({ open, onClose }: PrivacyDialogProps) {
 
       <div className="space-y-6 px-5 py-5 text-sm leading-6 text-ink sm:px-7 sm:py-6">
         <p id="privacy-dialog-summary" className="text-base leading-7">
-          100% client-side. CSV files and pasted text are decoded, parsed,
-          profiled, and converted into schemas inside this browser tab only.
+          CSV files and pasted text are decoded, parsed, profiled, and converted
+          into schemas inside this browser tab only.
         </p>
 
         <section aria-labelledby="privacy-architecture-heading">
           <h3
             id="privacy-architecture-heading"
-            className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-muted"
+            className="font-mono text-xs font-medium text-muted"
           >
-            Local-only pipeline
+            Local processing
           </h3>
           <ul className="mt-2 list-disc space-y-1.5 pl-5">
             <li>No upload endpoints, cloud processing, or server-side storage.</li>
@@ -80,8 +75,8 @@ export function PrivacyDialog({ open, onClose }: PrivacyDialogProps) {
               from the same origin.
             </li>
             <li>
-              No external CDNs, hosted fonts, analytics, telemetry, cookies, or
-              third-party runtime requests.
+              No external CDNs, third-party fonts, analytics, telemetry, cookies,
+              or runtime requests.
             </li>
             <li>
               Clipboard copy and downloads happen only when you press those
@@ -93,9 +88,9 @@ export function PrivacyDialog({ open, onClose }: PrivacyDialogProps) {
         <section aria-labelledby="privacy-lgpd-heading">
           <h3
             id="privacy-lgpd-heading"
-            className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-muted"
+            className="font-mono text-xs font-medium text-muted"
           >
-            LGPD and GDPR transparency
+            LGPD and GDPR
           </h3>
           <p className="mt-2">
             Because CSV content never leaves your device, csv2schema does not
@@ -110,7 +105,7 @@ export function PrivacyDialog({ open, onClose }: PrivacyDialogProps) {
         <section aria-labelledby="privacy-memory-heading">
           <h3
             id="privacy-memory-heading"
-            className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-muted"
+            className="font-mono text-xs font-medium text-muted"
           >
             Memory-only lifecycle
           </h3>
@@ -127,7 +122,7 @@ export function PrivacyDialog({ open, onClose }: PrivacyDialogProps) {
         <section aria-labelledby="privacy-csp-heading">
           <h3
             id="privacy-csp-heading"
-            className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-muted"
+            className="font-mono text-xs font-medium text-muted"
           >
             Content Security Policy
           </h3>
