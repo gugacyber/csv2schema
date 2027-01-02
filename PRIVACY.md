@@ -1,52 +1,63 @@
-# Privacy Policy
+# Privacy Notice
 
-**Effective date:** January 1, 2027
+**Last updated:** 2027-01-01
 
-csv2schema is designed as a local browser tool. This document explains what that means in practice and how the project approaches transparency under the EU General Data Protection Regulation (GDPR) and Brazil's Lei Geral de Proteção de Dados (LGPD).
+csv2schema is a personal open-source portfolio project maintained by `gugacyber`. This informational notice explains which data is handled when you use the hosted application. It is not legal advice.
 
-## Summary
+## Two categories of data
 
-- csv2schema has **no backend** and **no database**.
-- Files and pasted CSV content are processed **entirely in your browser**.
-- The application sets **no cookies** and uses **no analytics, telemetry, or third-party scripts**.
-- Uploaded CSV content is **never persisted** to browser storage or transmitted over the network.
-- The application makes **no external runtime requests**.
+### 1. CSV content and pasted text
 
-## How data is processed
+- Selected, dropped, or pasted CSV data is read into browser memory through the `File` API and processed locally in a dedicated same-origin Web Worker (parsing with PapaParse, profiling, type inference, and schema generation).
+- The application does not upload CSV content or send it over the network, and does not persist it.
+- Use **Clear workspace** to release in-memory data immediately; reloading or closing the tab discards it. Cancelling or completing an inspection terminates and releases the worker.
+- Clipboard copy and downloads happen only when you press those buttons.
 
-When you select, drop, or paste a CSV file:
+### 2. Hosting and network metadata (Vercel)
 
-1. The browser reads the file into memory through the `File` API.
-2. A dedicated same-origin Web Worker receives the CSV bytes or pasted text in memory and parses it with PapaParse.
-3. Profiling, type inference, and code generation run locally.
-4. Results are displayed in the page and can be copied or downloaded by you.
-5. Use **Clear workspace** to release in-memory data immediately; otherwise reloading or closing the tab releases it. The application does not save uploaded data to `localStorage`, `sessionStorage`, `IndexedDB`, or the Cache API.
+- The static site is served by Vercel. Like any web host, Vercel processes standard HTTP request metadata to deliver and protect the site: IP address, city and country derived from IP, system configuration, and logs or diagnostics.
+- Vercel handles TLS and infrastructure security. Its handling of this metadata is governed by the [Vercel Privacy Notice](https://vercel.com/legal/privacy-notice); no blanket retention period for infrastructure logs is stated here.
+- The csv2schema application never sends file contents, column names, row values, generated output, or theme preferences to Vercel or any other service.
 
-The light/dark theme choice is held only in memory for the current page session and is not persisted. CSV content is never used as a preference.
+## Cookies and browser storage
 
-## GDPR transparency notes
+The application code uses no `localStorage`, `sessionStorage`, `IndexedDB`, `document.cookie`, or Cache API storage, and no analytics, telemetry, fingerprinting, or third-party scripts. The light/dark theme choice is held only in React memory and a `data-theme` attribute on the root element for the current page session; it is not saved between visits.
 
-- **Controller and processor:** The project maintainers do not receive, store, or process personal data from users of the hosted application. No data is transferred to the maintainers or any third party.
-- **Legal basis:** Because no personal data is collected by the maintainers, there is no server-side processing requiring a legal basis under Article 6 GDPR. Users remain responsible for the lawfulness of any data they choose to inspect locally.
-- **Data subject rights:** Since the maintainers hold no user data, there is no server-side dataset to access, rectify, erase, restrict, port, or object to.
-- **International transfers:** None. No data leaves the user's device.
-- **Cookies and tracking:** None. The application does not use cookies, local storage for CSV content, fingerprinting, or analytics.
+Because the application sets no cookies and performs no tracking, no cookie consent banner is displayed. Hosting-level request logs are described in the Vercel section above.
 
-## LGPD transparency notes
+## Maintainer, contact, and scope
 
-- **No treatment by the maintainers:** csv2schema does not collect or process personal data on servers controlled by the maintainers (LGPD Art. 5, II).
-- **Local processing only:** Any personal data present in a CSV remains under the user's control on their own device (LGPD Art. 46 security-by-design principles are supported by client-side execution).
-- **No communication or sharing:** The application does not share data with third parties, does not perform international transfers, and does not create cookies or tracking profiles.
-- **Data subject requests:** Because no server-side data exists, requests for confirmation of processing, access, correction, anonymization, or deletion should be directed to the organization whose CSV you are handling, if applicable.
+- **Maintainer:** `gugacyber` (personal open-source portfolio project).
+- **Privacy questions or requests:** open an issue at [gugacyber/csv2schema issues](https://github.com/gugacyber/csv2schema/issues). Please do not include personal data or sensitive CSV contents in public issues.
+- **Security vulnerabilities:** report privately through GitHub Security Advisories as described in [`SECURITY.md`](./SECURITY.md).
+- **Scope:** this notice covers the csv2schema static application and its build configuration. Vercel's handling of hosting and network metadata is governed by its own privacy notice.
+- This document is an informational notice, not legal advice.
 
-## Hosting and infrastructure
+## LGPD transparency (Brazil, Law No. 13.709/2018)
 
-The static site may be hosted on a platform such as Vercel. Like any web host, the hosting provider may process standard technical request logs (for example IP address, user agent, and timestamp) to deliver and protect the site. Such logs are governed by the hosting provider's policies and are outside the csv2schema application runtime. The application itself does not send file contents, column names, row values, or generated output anywhere.
+Article 9 transparency information:
+
+- **Data and purpose:** CSV content and pasted text are processed only in your browser to inspect columns and generate schemas; Vercel processes standard HTTP request metadata to deliver and protect the site.
+- **Form and sharing:** CSV content is kept in browser memory, not persisted by the application, and not shared with the maintainers. Hosting request metadata is handled by Vercel as the hosting provider.
+- **Duration and contact:** the application sets no retention period for CSV content (it is released on Clear or tab close); infrastructure log handling is governed by Vercel. Contact the maintainer through the repository issues link above.
+
+Article 18 data-subject rights include confirmation of processing, access, correction, anonymization, blocking, or deletion of unnecessary data, portability, information about entities with which data is shared, revocation of consent where applicable, and petitioning the ANPD. Because the maintainers hold no CSV content or account data, requests about data held by the hosting provider should be directed to Vercel, and data in a CSV you inspect locally remains under your control or the source organization's processes.
+
+## GDPR transparency (Regulation (EU) 2016/679)
+
+Article 13 information:
+
+- **Controller/contact for the application:** `gugacyber` via [repository issues](https://github.com/gugacyber/csv2schema/issues).
+- **Hosting recipient:** Vercel processes standard HTTP request metadata as described above and in the [Vercel Privacy Notice](https://vercel.com/legal/privacy-notice).
+- **Purposes and cookies:** local CSV inspection and schema generation; site delivery and protection by Vercel. No cookies or tracking scripts are used by the application.
+- **Rights:** access, rectification, erasure, restriction of processing, data portability, objection, and withdrawal of consent where applicable. You also have the right to lodge a complaint with a supervisory authority.
+
+CSV content is not received or stored by the maintainers. For hosting request metadata, contact Vercel or your supervisory authority as appropriate.
 
 ## Security
 
 See [`SECURITY.md`](./SECURITY.md) for reporting instructions, CSP rationale, and the application threat model. Please do not include real personal data, credentials, or sensitive production CSV contents in public issue reports.
 
-## Changes to this policy
+## Changes to this notice
 
-Material changes will be documented in [`CHANGELOG.md`](./CHANGELOG.md) and reflected in this file. Continued use of the application after an update constitutes acceptance of the revised policy as described in this repository.
+Material changes are documented in [`CHANGELOG.md`](./CHANGELOG.md) and reflected in this file.
