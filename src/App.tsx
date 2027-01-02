@@ -454,7 +454,18 @@ export default function App() {
 
       <footer className="mt-8 border-t border-rule-strong bg-paper">
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted sm:px-6 lg:px-8">
-          <p>Processed locally in memory</p>
+          <p>
+            Processed locally in memory <span aria-hidden="true">·</span>{' '}
+            Developed by{' '}
+            <a
+              href="https://github.com/gugacyber"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors hover:text-ink"
+            >
+              gugacyber
+            </a>
+          </p>
           <div className="flex items-center gap-4">
             <button
               type="button"
