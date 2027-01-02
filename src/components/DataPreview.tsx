@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { CaretDown, CaretRight, Warning } from '@phosphor-icons/react';
 import type { ColumnProfile, ParsedRow } from '../core/types';
 import { formatInteger } from '../utils/format';
 
@@ -45,14 +46,11 @@ export function DataPreview({
     >
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
         <div>
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
-            Data preview drawer
-          </p>
           <h2
             id="data-preview-heading"
-            className="mt-1 text-lg font-semibold tracking-tight text-ink sm:text-xl"
+            className="text-lg font-semibold tracking-tight text-ink sm:text-xl"
           >
-            Raw rows and anomaly flags
+            Preview
           </h2>
           <p className="mt-1 text-xs leading-5 text-muted">
             Previewing{' '}
@@ -74,9 +72,14 @@ export function DataPreview({
           onClick={() => setIsOpen((previous) => !previous)}
           aria-expanded={isOpen}
           aria-controls="data-preview-panel"
-          className="border border-rule-strong bg-paper px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-panel-strong"
+          className="inline-flex items-center gap-1.5 border border-rule-strong bg-paper px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-panel-strong"
         >
           {isOpen ? 'Hide preview' : 'Show preview'}
+          {isOpen ? (
+            <CaretDown size={15} weight="regular" aria-hidden="true" />
+          ) : (
+            <CaretRight size={15} weight="regular" aria-hidden="true" />
+          )}
         </button>
       </div>
 
@@ -100,7 +103,7 @@ export function DataPreview({
                   Bounded CSV data preview with anomaly cells highlighted.
                 </caption>
                 <thead className="sticky top-0 z-10 bg-panel-strong">
-                  <tr className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
+                  <tr className="font-mono text-[11px] font-medium text-muted">
                     <th scope="col" className="border-b border-rule px-3 py-2 font-semibold">
                       CSV row
                     </th>
@@ -152,9 +155,13 @@ export function DataPreview({
                                   <span
                                     aria-hidden="true"
                                     title={anomalyReason}
-                                    className="ml-1 inline-flex h-4 w-4 items-center justify-center border border-danger align-text-top font-sans text-[10px] font-bold"
+                                    className="ml-1 inline-flex align-text-bottom text-danger"
                                   >
-                                    !
+                                    <Warning
+                                      size={15}
+                                      weight="regular"
+                                      aria-hidden="true"
+                                    />
                                   </span>
                                   <span className="sr-only">
                                     {' '}
