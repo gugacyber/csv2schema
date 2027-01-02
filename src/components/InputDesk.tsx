@@ -1,5 +1,13 @@
 import { useRef, useState } from 'react';
-import type { DragEvent } from 'react';
+import type { DragEvent, KeyboardEvent } from 'react';
+import {
+  ArrowClockwise,
+  FileText,
+  Trash,
+  UploadSimple,
+  Warning,
+  X,
+} from '@phosphor-icons/react';
 import type { Delimiter, Encoding, LocaleId } from '../core/types';
 import { SAMPLE_DATASETS } from '../data/samples';
 import type { SampleDataset } from '../data/samples';
@@ -40,8 +48,11 @@ const selectClass =
   'w-full border border-rule-strong bg-paper px-2.5 py-2 text-sm text-ink';
 const inputClass =
   'w-full border border-rule-strong bg-paper px-2.5 py-2 text-sm text-ink placeholder:text-muted';
-const labelClass =
-  'mb-1 block font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-muted';
+const labelClass = 'mb-1 block text-xs font-medium text-muted';
+const actionButtonClass =
+  'inline-flex items-center gap-1.5 border border-rule-strong bg-paper px-3 py-2 text-xs font-medium text-ink transition-colors hover:bg-panel-strong disabled:cursor-not-allowed disabled:border-rule disabled:text-muted';
+
+const INPUT_MODES = ['upload', 'paste'] as const;
 
 export function InputDesk({
   tableName,
@@ -72,6 +83,7 @@ export function InputDesk({
   const [pasteText, setPasteText] = useState('');
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const isRunning = status === 'running';
 
@@ -108,27 +120,44 @@ export function InputDesk({
     }
   };
 
+  const handleTabKeyDown = (
+    event: KeyboardEvent<HTMLButtonElement>,
+    currentIndex: number,
+  ): void => {
+    let nextIndex = currentIndex;
+    if (event.key === 'ArrowRight') {
+      nextIndex = (currentIndex + 1) % INPUT_MODES.length;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex =
+        (currentIndex - 1 + INPUT_MODES.length) % INPUT_MODES.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = INPUT_MODES.length - 1;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    const nextMode = INPUT_MODES[nextIndex];
+    if (nextMode === undefined) {
+      return;
+    }
+    setInputMode(nextMode);
+    tabRefs.current[nextIndex]?.focus();
+  };
+
   return (
     <section
       aria-labelledby="input-desk-heading"
       className="border border-rule-strong bg-panel"
     >
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-rule-strong px-4 py-4 sm:px-6">
-        <div>
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
-            01 / Input desk
-          </p>
-          <h2
-            id="input-desk-heading"
-            className="mt-1 text-xl font-semibold tracking-tight text-ink sm:text-2xl"
-          >
-            Load a CSV source
-          </h2>
-        </div>
-        <p className="max-w-md text-xs leading-5 text-muted sm:text-right">
-          Files and pasted text stay in this browser tab. Nothing is uploaded or
-          persisted.
-        </p>
+      <div className="border-b border-rule-strong px-4 py-4 sm:px-6">
+        <h2
+          id="input-desk-heading"
+          className="text-xl font-semibold tracking-tight text-ink sm:text-2xl"
+        >
+          Import CSV
+        </h2>
       </div>
 
       <div className="grid gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
@@ -140,33 +169,45 @@ export function InputDesk({
               className="flex border-b border-rule-strong"
             >
               <button
+                ref={(node) => {
+                  tabRefs.current[0] = node;
+                }}
                 type="button"
                 role="tab"
                 id="upload-tab"
                 aria-selected={inputMode === 'upload'}
                 aria-controls="upload-panel"
+                tabIndex={inputMode === 'upload' ? 0 : -1}
                 onClick={() => setInputMode('upload')}
-                className={`-mb-px border border-b-0 px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] transition-colors ${
+                onKeyDown={(event) => handleTabKeyDown(event, 0)}
+                className={`-mb-px inline-flex items-center gap-1.5 border border-b-0 px-4 py-2 text-xs font-medium transition-colors ${
                   inputMode === 'upload'
                     ? 'border-rule-strong bg-paper text-ink'
                     : 'border-transparent text-muted hover:text-ink'
                 }`}
               >
+                <UploadSimple size={15} weight="regular" aria-hidden="true" />
                 Upload file
               </button>
               <button
+                ref={(node) => {
+                  tabRefs.current[1] = node;
+                }}
                 type="button"
                 role="tab"
                 id="paste-tab"
                 aria-selected={inputMode === 'paste'}
                 aria-controls="paste-panel"
+                tabIndex={inputMode === 'paste' ? 0 : -1}
                 onClick={() => setInputMode('paste')}
-                className={`-mb-px border border-b-0 px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] transition-colors ${
+                onKeyDown={(event) => handleTabKeyDown(event, 1)}
+                className={`-mb-px inline-flex items-center gap-1.5 border border-b-0 px-4 py-2 text-xs font-medium transition-colors ${
                   inputMode === 'paste'
                     ? 'border-rule-strong bg-paper text-ink'
                     : 'border-transparent text-muted hover:text-ink'
                 }`}
               >
+                <FileText size={15} weight="regular" aria-hidden="true" />
                 Paste CSV
               </button>
             </div>
@@ -188,6 +229,12 @@ export function InputDesk({
                       : 'border-rule-strong bg-paper'
                   }`}
                 >
+                  <UploadSimple
+                    size={16}
+                    weight="regular"
+                    aria-hidden="true"
+                    className="text-muted"
+                  />
                   <p className="text-sm font-medium text-ink">
                     Drop a CSV file here
                   </p>
@@ -198,8 +245,13 @@ export function InputDesk({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="border border-rule-strong bg-ink px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-paper transition-colors hover:bg-accent hover:text-accent-ink"
+                    className="inline-flex items-center gap-1.5 border border-rule-strong bg-ink px-4 py-2 text-xs font-medium text-paper transition-colors hover:bg-accent hover:text-accent-ink"
                   >
+                    <UploadSimple
+                      size={15}
+                      weight="regular"
+                      aria-hidden="true"
+                    />
                     Choose CSV file
                   </button>
                   <input
@@ -235,8 +287,9 @@ export function InputDesk({
                   type="button"
                   disabled={pasteText.trim().length === 0}
                   onClick={() => onPasteSubmit(pasteText)}
-                  className="border border-rule-strong bg-ink px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-paper transition-colors hover:bg-accent hover:text-accent-ink disabled:cursor-not-allowed disabled:border-rule disabled:bg-panel-strong disabled:text-muted"
+                  className="inline-flex items-center gap-1.5 border border-rule-strong bg-ink px-4 py-2 text-xs font-medium text-paper transition-colors hover:bg-accent hover:text-accent-ink disabled:cursor-not-allowed disabled:border-rule disabled:bg-panel-strong disabled:text-muted"
                 >
+                  <FileText size={15} weight="regular" aria-hidden="true" />
                   Inspect pasted CSV
                 </button>
               </div>
@@ -259,17 +312,25 @@ export function InputDesk({
           {largeFileWarning ? (
             <div
               role="status"
-              className="border border-rule-strong bg-warn-bg px-3 py-2 text-xs leading-5 text-warn"
+              className="flex items-start gap-2 border border-rule-strong bg-warn-bg px-3 py-2 text-xs leading-5 text-warn"
             >
-              Large file warning: this source is larger than 25 MB. Processing
-              remains local, but parsing may take a while and use significant
-              memory. The data preview is capped at 50 rows while outputs cover
-              all rows.
+              <Warning
+                size={15}
+                weight="regular"
+                aria-hidden="true"
+                className="mt-0.5 shrink-0"
+              />
+              <p>
+                Large file warning: this source is larger than 25 MB. Processing
+                remains local, but parsing may take a while and use significant
+                memory. The data preview is capped at 50 rows while outputs
+                cover all rows.
+              </p>
             </div>
           ) : null}
 
           <div>
-            <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+            <p className="mb-2 text-xs font-medium text-muted">
               Synthetic samples
             </p>
             <div className="grid gap-2 sm:grid-cols-3">
@@ -292,20 +353,28 @@ export function InputDesk({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 border-t border-rule pt-4">
-            <button
-              type="button"
-              onClick={onReinspect}
-              disabled={!canReinspect || isRunning}
-              className="border border-rule-strong bg-paper px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-panel-strong disabled:cursor-not-allowed disabled:border-rule disabled:text-muted"
-            >
-              Re-inspect CSV
-            </button>
+            {sourceLabel !== null ? (
+              <button
+                type="button"
+                onClick={onReinspect}
+                disabled={!canReinspect || isRunning}
+                className={actionButtonClass}
+              >
+                <ArrowClockwise
+                  size={15}
+                  weight="regular"
+                  aria-hidden="true"
+                />
+                Re-inspect CSV
+              </button>
+            ) : null}
             {isRunning ? (
               <button
                 type="button"
                 onClick={onCancel}
-                className="border border-rule-strong bg-danger-bg px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-danger transition-colors hover:bg-danger hover:text-paper"
+                className="inline-flex items-center gap-1.5 border border-rule-strong bg-danger-bg px-3 py-2 text-xs font-medium text-danger transition-colors hover:bg-danger hover:text-paper"
               >
+                <X size={15} weight="regular" aria-hidden="true" />
                 Cancel
               </button>
             ) : null}
@@ -313,15 +382,12 @@ export function InputDesk({
               <button
                 type="button"
                 onClick={onClear}
-                className="border border-rule bg-transparent px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-muted transition-colors hover:border-rule-strong hover:text-ink"
+                className="inline-flex items-center gap-1.5 border border-rule bg-transparent px-3 py-2 text-xs font-medium text-muted transition-colors hover:border-rule-strong hover:text-ink"
               >
+                <Trash size={15} weight="regular" aria-hidden="true" />
                 Clear workspace
               </button>
             ) : null}
-            <p className="w-full text-xs leading-5 text-muted sm:w-auto sm:flex-1">
-              Encoding, delimiter, and locale changes apply on the next
-              inspection.
-            </p>
           </div>
 
           <div aria-live="polite" className="min-h-0">
@@ -361,9 +427,7 @@ export function InputDesk({
               role="alert"
               className="border border-rule-strong bg-danger-bg px-3 py-2 text-xs leading-5 text-danger"
             >
-              <span className="font-mono font-semibold uppercase tracking-[0.08em]">
-                {error.code}:
-              </span>{' '}
+              <span className="font-mono font-semibold">{error.code}:</span>{' '}
               {error.message}
               {error.details !== undefined ? (
                 <span className="mt-1 block text-danger">{error.details}</span>
@@ -382,94 +446,90 @@ export function InputDesk({
           ) : null}
         </div>
 
-        <div className="min-w-0 space-y-4">
-          <fieldset className="space-y-3 border border-rule bg-paper p-4">
-            <legend className="px-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+        <div className="min-w-0">
+          <div className="space-y-3 border border-rule bg-paper p-4">
+            <p className="border-b border-rule pb-2 text-xs font-semibold text-ink">
               Inspection settings
-            </legend>
+            </p>
 
-            <div>
-              <label htmlFor="table-name-input" className={labelClass}>
-                Table name
-              </label>
-              <input
-                id="table-name-input"
-                type="text"
-                value={tableName}
-                onChange={(event) => onTableNameChange(event.target.value)}
-                maxLength={80}
-                spellCheck={false}
-                placeholder="csv_import"
-                className={inputClass}
-              />
-              <p className="mt-1 text-[11px] leading-4 text-muted">
-                Updates generated outputs immediately without reparsing.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-3">
               <div>
-                <label htmlFor="encoding-select" className={labelClass}>
-                  Encoding
+                <label htmlFor="table-name-input" className={labelClass}>
+                  Table name
                 </label>
-                <select
-                  id="encoding-select"
-                  value={encoding}
-                  onChange={(event) =>
-                    onEncodingChange(event.target.value as Encoding)
-                  }
-                  className={selectClass}
-                >
-                  <option value="utf-8">UTF-8</option>
-                  <option value="windows-1252">Windows-1252</option>
-                </select>
+                <input
+                  id="table-name-input"
+                  type="text"
+                  value={tableName}
+                  onChange={(event) => onTableNameChange(event.target.value)}
+                  maxLength={80}
+                  spellCheck={false}
+                  placeholder="csv_import"
+                  className={`${inputClass} font-mono`}
+                />
               </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="encoding-select" className={labelClass}>
+                    Encoding
+                  </label>
+                  <select
+                    id="encoding-select"
+                    value={encoding}
+                    onChange={(event) =>
+                      onEncodingChange(event.target.value as Encoding)
+                    }
+                    className={selectClass}
+                  >
+                    <option value="utf-8">UTF-8</option>
+                    <option value="windows-1252">Windows-1252</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="delimiter-select" className={labelClass}>
+                    Delimiter
+                  </label>
+                  <select
+                    id="delimiter-select"
+                    value={delimiter}
+                    onChange={(event) =>
+                      onDelimiterChange(
+                        event.target.value as Delimiter | 'auto',
+                      )
+                    }
+                    className={selectClass}
+                  >
+                    <option value="auto">Auto-detect</option>
+                    <option value=",">Comma (,)</option>
+                    <option value=";">Semicolon (;)</option>
+                    <option value={'\t'}>Tab</option>
+                    <option value="|">Pipe (|)</option>
+                  </select>
+                </div>
+              </div>
+
               <div>
-                <label htmlFor="delimiter-select" className={labelClass}>
-                  Delimiter
+                <label htmlFor="locale-select" className={labelClass}>
+                  Locale
                 </label>
                 <select
-                  id="delimiter-select"
-                  value={delimiter}
+                  id="locale-select"
+                  value={locale}
                   onChange={(event) =>
-                    onDelimiterChange(
-                      event.target.value as Delimiter | 'auto',
-                    )
+                    onLocaleChange(event.target.value as LocaleId)
                   }
                   className={selectClass}
                 >
                   <option value="auto">Auto-detect</option>
-                  <option value=",">Comma (,)</option>
-                  <option value=";">Semicolon (;)</option>
-                  <option value={'\t'}>Tab</option>
-                  <option value="|">Pipe (|)</option>
+                  <option value="en-US">English (en-US)</option>
+                  <option value="pt-BR">Portuguese / Brazil (pt-BR)</option>
+                  <option value="eu">European (EU)</option>
+                  <option value="iso">ISO 8601</option>
                 </select>
               </div>
             </div>
-
-            <div>
-              <label htmlFor="locale-select" className={labelClass}>
-                Locale
-              </label>
-              <select
-                id="locale-select"
-                value={locale}
-                onChange={(event) =>
-                  onLocaleChange(event.target.value as LocaleId)
-                }
-                className={selectClass}
-              >
-                <option value="auto">Auto-detect</option>
-                <option value="en-US">English (en-US)</option>
-                <option value="pt-BR">Portuguese / Brazil (pt-BR)</option>
-                <option value="eu">European (EU)</option>
-                <option value="iso">ISO 8601</option>
-              </select>
-              <p className="mt-1 text-[11px] leading-4 text-muted">
-                Controls decimal separators, currency parsing, and date order.
-              </p>
-            </div>
-          </fieldset>
+          </div>
         </div>
       </div>
     </section>
