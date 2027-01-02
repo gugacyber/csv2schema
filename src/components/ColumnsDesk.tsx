@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react';
+import { CaretDown, CaretRight, Warning } from '@phosphor-icons/react';
 import type { ColumnProfile, ColumnTypeKind } from '../core/types';
 import type { ColumnOverrideMap } from '../utils/columns';
 import {
@@ -56,22 +57,13 @@ export function ColumnsDesk({
       aria-labelledby="columns-desk-heading"
       className="border border-rule-strong bg-panel"
     >
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-rule-strong px-4 py-4 sm:px-6">
-        <div>
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
-            02 / Columns inspection desk
-          </p>
-          <h2
-            id="columns-desk-heading"
-            className="mt-1 text-xl font-semibold tracking-tight text-ink sm:text-2xl"
-          >
-            Inspect and adjust columns
-          </h2>
-        </div>
-        <p className="max-w-lg text-xs leading-5 text-muted sm:text-right">
-          Rename normalized fields, override inferred types, set constraints, and
-          review anomalies. Changes update outputs immediately.
-        </p>
+      <div className="border-b border-rule-strong px-4 py-4 sm:px-6">
+        <h2
+          id="columns-desk-heading"
+          className="text-xl font-semibold tracking-tight text-ink sm:text-2xl"
+        >
+          Columns
+        </h2>
       </div>
 
       {sampledColumn !== undefined ? (
@@ -102,7 +94,7 @@ export function ColumnsDesk({
             constraint toggles, diagnostics, and anomaly inspector.
           </caption>
           <thead className="bg-panel-strong">
-            <tr className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+            <tr className="font-mono text-[11px] font-medium text-muted">
               <th scope="col" className="px-4 py-3 font-semibold">
                 Original header
               </th>
@@ -155,11 +147,11 @@ export function ColumnsDesk({
                           ? column.originalHeader
                           : '(empty header)'}
                       </span>
-                      <span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
+                      <span className="mt-1 block font-mono text-[10px] text-muted">
                         Column {column.index + 1}
                       </span>
                       {column.reservedKeyword ? (
-                        <span className="mt-1 inline-block border border-rule-strong px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.06em] text-ink">
+                        <span className="mt-1 inline-block border border-rule-strong px-1.5 py-0.5 font-mono text-[10px] text-ink">
                           Reserved SQL / quoted
                         </span>
                       ) : null}
@@ -305,10 +297,28 @@ export function ColumnsDesk({
                           onClick={() => toggleExpanded(column.index)}
                           aria-expanded={isExpanded}
                           aria-controls={detailsId}
-                          className="border border-rule-strong bg-paper px-2 py-1 font-mono text-[11px] tabular-nums text-ink transition-colors hover:bg-panel-strong"
+                          className="inline-flex items-center gap-1 border border-rule-strong bg-paper px-2 py-1 font-mono text-[11px] tabular-nums text-ink transition-colors hover:bg-panel-strong"
                         >
-                          {formatInteger(column.anomalyCount)} flagged{' '}
-                          {isExpanded ? '−' : '+'}
+                          <Warning
+                            size={15}
+                            weight="regular"
+                            aria-hidden="true"
+                            className="text-danger"
+                          />
+                          {formatInteger(column.anomalyCount)} flagged
+                          {isExpanded ? (
+                            <CaretDown
+                              size={15}
+                              weight="regular"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <CaretRight
+                              size={15}
+                              weight="regular"
+                              aria-hidden="true"
+                            />
+                          )}
                         </button>
                       ) : (
                         <span className="font-mono text-xs tabular-nums text-muted">
@@ -338,7 +348,7 @@ export function ColumnsDesk({
                           <div className="mt-3 overflow-x-auto border border-rule">
                             <table className="w-full min-w-[36rem] border-collapse text-left text-xs">
                               <thead className="bg-panel-strong">
-                                <tr className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
+                                <tr className="font-mono text-[11px] font-medium text-muted">
                                   <th scope="col" className="px-3 py-2 font-semibold">
                                     CSV row
                                   </th>
