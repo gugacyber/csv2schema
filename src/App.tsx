@@ -68,6 +68,7 @@ export default function App() {
   const [delimiter, setDelimiter] = useState<Delimiter | 'auto'>('auto');
   const [locale, setLocale] = useState<LocaleId>('auto');
   const [inputError, setInputError] = useState<string | null>(null);
+  const [earlyLargeFileWarning, setEarlyLargeFileWarning] = useState(false);
   const [activeOutput, setActiveOutput] = useState<OutputTab>('ddl');
   const [settings, setSettings] = useState<OutputSettings>(DEFAULT_SETTINGS);
   const [overrideState, setOverrideState] = useState<{
@@ -87,7 +88,8 @@ export default function App() {
     [source],
   );
   const largeFileWarning =
-    sourceBytes !== null && sourceBytes > LARGE_FILE_THRESHOLD_BYTES;
+    earlyLargeFileWarning ||
+    (sourceBytes !== null && sourceBytes > LARGE_FILE_THRESHOLD_BYTES);
 
   const effectiveTableName =
     tableName.trim().length > 0 ? tableName : 'csv_import';
@@ -184,6 +186,7 @@ export default function App() {
       locale: LocaleId;
     },
   ): void => {
+    setEarlyLargeFileWarning(false);
     setInputError(null);
     setSource(nextSource);
     setSourceLabel(options.label);
@@ -204,6 +207,7 @@ export default function App() {
 
   const handleFileSelected = async (file: File): Promise<void> => {
     setInputError(null);
+    setEarlyLargeFileWarning(file.size > LARGE_FILE_THRESHOLD_BYTES);
     try {
       const buffer = await file.arrayBuffer();
       startAnalysis(
@@ -217,6 +221,7 @@ export default function App() {
         },
       );
     } catch {
+      setEarlyLargeFileWarning(false);
       setInputError(
         'Could not read the selected file. Check browser file permissions and try again.',
       );
@@ -254,6 +259,7 @@ export default function App() {
       return;
     }
     setInputError(null);
+    setEarlyLargeFileWarning(false);
     analyze({
       source,
       options: {
@@ -270,6 +276,7 @@ export default function App() {
     setSource(null);
     setSourceLabel(null);
     setInputError(null);
+    setEarlyLargeFileWarning(false);
     setTableName('csv_import');
     setEncoding('utf-8');
     setDelimiter('auto');
@@ -342,7 +349,7 @@ export default function App() {
             >
               <div className="grid grid-cols-2 gap-px bg-rule sm:grid-cols-3 lg:grid-cols-6">
                 <div className="bg-panel px-4 py-3">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                  <p className="font-mono text-[10px] text-muted">
                     Rows
                   </p>
                   <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-ink">
@@ -350,7 +357,7 @@ export default function App() {
                   </p>
                 </div>
                 <div className="bg-panel px-4 py-3">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                  <p className="font-mono text-[10px] text-muted">
                     Columns
                   </p>
                   <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-ink">
@@ -358,7 +365,7 @@ export default function App() {
                   </p>
                 </div>
                 <div className="bg-panel px-4 py-3">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                  <p className="font-mono text-[10px] text-muted">
                     Delimiter
                   </p>
                   <p className="mt-1 font-mono text-sm font-semibold text-ink">
@@ -371,7 +378,7 @@ export default function App() {
                   </p>
                 </div>
                 <div className="bg-panel px-4 py-3">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                  <p className="font-mono text-[10px] text-muted">
                     Encoding
                   </p>
                   <p className="mt-1 font-mono text-sm font-semibold text-ink">
@@ -387,7 +394,7 @@ export default function App() {
                   className="bg-panel px-4 py-3"
                   title={analysis.result.locale.rationale.join(' ')}
                 >
-                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                  <p className="font-mono text-[10px] text-muted">
                     Locale
                   </p>
                   <p className="mt-1 font-mono text-sm font-semibold text-ink">
@@ -399,7 +406,7 @@ export default function App() {
                   </p>
                 </div>
                 <div className="bg-panel px-4 py-3">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                  <p className="font-mono text-[10px] text-muted">
                     Worker time
                   </p>
                   <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-ink">
@@ -442,44 +449,29 @@ export default function App() {
               downloadBaseName={downloadBaseName}
             />
           </>
-        ) : (
-          <section
-            aria-live="polite"
-            className="border border-dashed border-rule-strong bg-panel px-6 py-10 text-center"
-          >
-            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
-              {status === 'running'
-                ? 'Local worker active'
-                : status === 'error'
-                  ? 'Inspection needs attention'
-                  : status === 'cancelled'
-                    ? 'Inspection cancelled'
-                    : 'Waiting for CSV'}
-            </p>
-            <h2 className="mt-2 text-lg font-semibold tracking-tight text-ink sm:text-xl">
-              {status === 'running'
-                ? `Inspecting CSV locally — ${progress?.percent ?? 0}%`
-                : status === 'error'
-                  ? 'Review the error above, then adjust the source or settings.'
-                  : status === 'cancelled'
-                    ? 'The worker was terminated. Re-inspect or load another source.'
-                    : 'Drop a file, paste text, or load a sample to open the inspection desk.'}
-            </h2>
-            <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-muted">
-              Parsing, profiling, and schema generation stay inside this browser
-              tab. Columns, anomaly previews, and generated artifacts appear
-              here.
-            </p>
-          </section>
-        )}
+        ) : null}
       </main>
 
       <footer className="mt-8 border-t border-rule-strong bg-paper">
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted sm:px-6 lg:px-8">
-          <p>csv2schema — local-only CSV inspection.</p>
-          <p className="font-mono uppercase tracking-[0.08em]">
-            No uploads · No storage · No telemetry
-          </p>
+          <p>Processed locally in memory</p>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => setPrivacyOpen(true)}
+              className="transition-colors hover:text-ink"
+            >
+              Privacy
+            </button>
+            <a
+              href="https://github.com/gugacyber/csv2schema"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors hover:text-ink"
+            >
+              GitHub
+            </a>
+          </div>
         </div>
       </footer>
 
